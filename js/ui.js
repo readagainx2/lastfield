@@ -2,6 +2,8 @@
 
 /* =================== RENDER =================== */
 function el(tag,cls,txt){ const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+// ชื่อการ์ดยาว (มักเป็น Legendary ที่มีฉายา) → เติมคลาสย่อขนาดตัวอักษรกันล้นกรอบ
+function nameCls(name){ const n=(name||"").length; return n>=30?" xlong":n>=21?" long":""; }
 const ART_EXTS=["png","jpg","jpeg","webp","svg"];
 const DECK_SIZE=30;
 function maxCopies(id){ return CARDS[id].rarity==="legendary"?1:2; }
@@ -20,7 +22,9 @@ function render(){ if(G.over) return; hideTip(); hidePreview();
   renderLine("myFront",me,"front",true); renderLine("myBack",me,"back",true);
   renderHand(me);
   const _hint=PENDING?"🎯 เลือกเป้าหมาย":PLACING?"📍 เลือกช่องวาง":"";
-  document.getElementById("turnInfo").innerHTML=`<div class="ti-round">รอบ ${G.round}</div><div class="ti-name">${cur().name}${_hint?" · "+_hint:""}</div>`;
+  const _isMyTurn=G.turn===viewer();
+  const _turnLabel=_isMyTurn?"🟢 เทิร์นของคุณ!":"⏳ รอเทิร์นศัตรู…";
+  document.getElementById("turnInfo").innerHTML=`<div class="ti-round">รอบ ${G.round}</div><div class="ti-name${_isMyTurn?" my-turn-label":""}">${_turnLabel}${_hint?"<br><span class='ti-hint'>"+_hint+"</span>":""}</div>`;
   const et=document.getElementById("endturn"); const busy=(MODE==="ai"&&G.turn===1);
   et.classList.toggle("waiting",busy);
   const suggest = !busy && noMoreActions(G.turn);
@@ -28,6 +32,7 @@ function render(){ if(G.over) return; hideTip(); hidePreview();
   et.textContent = busy?"AI กำลังคิด…" : suggest?"จบเทิร์น ➜":"จบเทิร์น";
   const hint=document.getElementById("hint");
   hint.textContent = MOVING?"คลิกช่อง (↕) เพื่อย้าย — จะหมดสิทธิโจมตีเทิร์นนี้": PLACING?"คลิกช่อง (+) ในทัพหน้า/ทัพหลังเพื่อวางยูนิต": PENDING?"คลิกเป้าหมายของคาถา/พลัง": "";
+  updateAim();
 }
 function cur(){ return G.p[G.turn]; }
 
@@ -40,7 +45,7 @@ function renderHeroRow(id,o,isMe){ const row=document.getElementById(id);
 
 function buildHeroRow(row,o,isMe){ const p=G.p[o];
   const left=el("div","hero-side");
-  const bahtEl=el("div","baht"); left.appendChild(bahtEl); row._baht=bahtEl;
+  const bahtEl=el("div","baht baht-"+(isMe?"mine":"opp")); left.appendChild(bahtEl); row._baht=bahtEl;
   const deckEl=el("div","deckinfo");
   if(isMe){ deckEl.classList.add("clickable"); deckEl.onclick=()=>showDeckList(o); }
   left.appendChild(deckEl); row._deck=deckEl;
@@ -56,7 +61,6 @@ function buildHeroRow(row,o,isMe){ const p=G.p[o];
   // ชี้ค้างที่ฮีโร่ที่ถืออาวุธ เพื่อดูเอฟเฟกต์ของอาวุธ (เช่น ดูดวิญญาณ)
   h.onmouseenter=()=>{ if(G.p[o].weapon) showPreview(G.p[o].weapon.img,G.p[o].weapon); else showHeroTip(G.p[o]); };
   h.onmouseleave=()=>{ hideTip(); hidePreview(); };
-  h.ondragover=(e)=>{ if(DRAG) e.preventDefault(); }; h.ondrop=(e)=>{ e.preventDefault(); dropOnHero(o); };
   row.appendChild(h); row._hero=h; row._atkgem=null; row._weapon=null;
 
   { const hpw=el("div","heropower"+(isMe?"":" opp")); hpw.appendChild(buildArt(p.cls+"-hero-power",p.power.art||"✨","",null));
@@ -65,7 +69,8 @@ function buildHeroRow(row,o,isMe){ const p=G.p[o];
   row._isMe=isMe; }
 
 function updateHeroRow(row,o,isMe){ const p=G.p[o]; const h=row._hero;
-  row._baht.innerHTML=`<img src="art/baht-coin.svg" class="baht-icon"> ${p.baht}/${p.maxBaht}`;
+  { let g=""; for(let i=0;i<10;i++) g+=`<span class="gem${i<p.baht?" full":i<p.maxBaht?" spent":" empty"}"></span>`;
+    row._baht.innerHTML=`<div class="gem-row">${g}</div><div class="gem-label">${p.baht}<span class="gem-max">/${p.maxBaht}</span></div>`; }
   row._deck.textContent=(isMe?"🗒️ เด็ค ":"เด็ค ")+p.deck.length;
   if(row._hand) row._hand.textContent=`มือ ${p.hand.length}`;
   row._hp.textContent=p.hero.hp;
@@ -76,7 +81,11 @@ function updateHeroRow(row,o,isMe){ const p=G.p[o]; const h=row._hero;
     row._weapon.innerHTML=`<span>${p.weapon.art}</span><span class="watk">${p.weapon.atk}</span>/<span class="wdur">${p.weapon.dur}</span>`; }
   else if(row._weapon){ row._weapon.remove(); row._weapon=null; }
   h.classList.toggle("immune",!!p.immune);
-  h.classList.toggle("targetable",isTargetableHero(o));
+  const validH=isTargetableHero(o);
+  const aimingH=!!SEL||!!(PENDING&&PENDING.ttype);
+  const originH=(SEL&&SEL.isHero&&SEL.owner===o);
+  h.classList.toggle("targetable",validH);
+  h.classList.toggle("dim-target", aimingH && !validH && !originH);
   h.classList.toggle("ready", isMe && !!p.weapon && p.hero.canAttack && p.hero.atk>0 && !(MODE==="ai"&&G.turn===1));
   h.classList.toggle("selected", SEL===p.hero);
   h.classList.toggle("active-turn", G && !G.over && G.turn===o && !(MODE==="ai"&&G.turn===1));
@@ -87,41 +96,50 @@ function updateHeroRow(row,o,isMe){ const p=G.p[o]; const h=row._hero;
     else{ row._heropower.classList.toggle("disabled",p.powerUsed); row._heropower.onclick=null; } } }
 
 function renderLine(id,o,line,isMe){ const row=document.getElementById(id);
-  if(!row._init){ row.innerHTML=""; row.appendChild(el("span","line-label", (line==="front"?"ทัพหน้า":"ทัพหลัง")+(isMe?"เรา":"ศัตรู"))); row._slots=[]; row._init=true; }
+  if(!row._init){ row.innerHTML="";
+    const lbl=el("div","line-label");
+    const sideTag=isMe?"<span class='ll-side my-side'>ฝ่ายเรา</span>":"<span class='ll-side opp-side'>ฝ่ายศัตรู</span>";
+    lbl.innerHTML=(line==="front"?"⚔️ แนวหน้า":"🏹 แนวหลัง")+" "+sideTag;
+    row.appendChild(lbl); row._slots=[]; row._init=true; }
   const arr=G.p[o][line];
   const placing = isMe && PLACING && G.turn===o && fieldCount(G.p[o])<FIELD_MAX;
   const moving = isMe && MOVING && G.turn===o && MOVING.owner===o && MOVING.srcLine!==line;
+  const blockading = !isMe && PENDING && PENDING.kind==="emptySlot" && G.turn===PENDING.owner;
+  const isBlockaded = isMe && ((G.p[o].blockedLanes?.[line]||0)>0 || G.p[o].auraBlockedLanes?.[line]);
   row.classList.toggle("placing", placing && arr.includes(null));
   row.classList.toggle("moving", moving && arr.includes(null));
+  row.classList.toggle("blockading", blockading && arr.includes(null));
+  row.classList.toggle("blockaded", !!isBlockaded);
   arr.forEach((m,idx)=>{ const prev=row._slots[idx];
-    const desiredKey = m?("m"+m.uid):(placing?"slot":moving?"moveslot":"zone");
+    const mineHere = G.mines && G.mines.find(mn=>mn.placedBy===viewer()&&mn.eLine===o&&mn.line===line&&mn.idx===idx);
+    const desiredKey = m?("m"+m.uid):(placing?"slot":moving?"moveslot":(blockading?"bslot"+(line+idx):(mineHere?"mine":"zone")));
     let node;
     if(prev && prev.key===desiredKey){ node=prev.node; if(m) updateMinionNode(node,m,isMe); }
-    else { node = m?makeMinion(m,isMe): placing?makeSlot(line,idx): moving?makeMoveSlot(line,idx): makeZone(G.p[o].cls);
+    else { node = m?makeMinion(m,isMe): placing?makeSlot(line,idx): moving?makeMoveSlot(line,idx): blockading?makeBarricadeSlot(line,idx,o): makeZone(G.p[o].cls,mineHere);
       if(prev) prev.node.remove(); }
     row._slots[idx]={key:desiredKey,node}; row.appendChild(node); }); }
 
-function makeZone(cls){ return el("div","zone "+cls); }
+function makeZone(cls,mine){ const z=el("div","zone "+cls+(mine?" mine-trap":"")); if(mine){ const b=el("div","mine-icon","💣"); z.appendChild(b); } return z; }
 
-function makeSlot(line,index){ const s=el("div","slot","+"); s.onclick=()=>placeMinion(line,index);
-  s.ondragover=(e)=>{ if(DRAG) e.preventDefault(); }; s.ondrop=(e)=>{ e.preventDefault(); if(DRAG) placeMinion(line,index); }; return s; }
-function makeMoveSlot(line,index){ const s=el("div","slot move-slot","↕"); s.onclick=()=>executeMove(line,index);
-  s.ondragover=(e)=>{ if(MOVING) e.preventDefault(); }; s.ondrop=(e)=>{ e.preventDefault(); if(MOVING) executeMove(line,index); }; return s; }
+function makeSlot(line,index){ const s=el("div","slot","+"); s.title="คลิกเพื่อวางยูนิตที่เลือกที่นี่"; s.dataset.line=line; s.dataset.idx=index; s.onclick=()=>placeMinion(line,index); return s; }
+function makeMoveSlot(line,index){ const s=el("div","slot move-slot","↕"); s.onclick=()=>executeMove(line,index); return s; }
+function makeBarricadeSlot(line,index,targetOwner){ const s=el("div","slot barricade-slot","🚧"); s.onclick=()=>resolveEmptySlot(line,index,targetOwner); return s; }
 
 function makeMinion(m,isMe){ const d=el("div","minion"+(CARDS[m.cardId].rarity==="legendary"?" legendary":""));
   d.id="m"+m.uid; d.classList.add("own-"+G.p[m.owner].cls);
   d.appendChild(buildArt(m.cardId,m.art,"art"));
-  d.appendChild(el("div","atk",effAtk(m)));
-  d.appendChild(el("div","hp",m.hp));
-  let ic=""; if(m.ranged) ic+="🏹"; if(m.assassin) ic+="🗡️"; if(m.lifesteal) ic+="🩸"; if(m.charge) ic+="⚡"; if(ic) d.appendChild(el("div","kw",ic));
+  const _ae=el("div","atk",effAtk(m)); _ae.title="⚔️ ค่าโจมตี (ATK) — ดาเมจที่ยูนิตนี้ทำต่อเทิร์น"; d.appendChild(_ae);
+  const _he=el("div","hp",m.hp); _he.title="❤️ จุดชีวิต (HP) — ถ้าถึง 0 ยูนิตตาย"; d.appendChild(_he);
+  let ic=""; if(m.ranged) ic+="🏹"; if(m.assassin) ic+="🗡️"; if(m.lifesteal) ic+="🩸"; if(m.charge) ic+="⚡";
+  if(ic){ const _kw=el("div","kw",ic); _kw.title=(m.ranged?"🏹 ตีไกล: โจมตีโดยไม่โดนตีกลับ\n":"")+(m.assassin?"🗡️ ลอบสังหาร: ข้ามคุ้มกัน (Taunt) ได้\n":"")+(m.lifesteal?"🩸 ดูดวิญญาณ: ฟื้น HP ฮีโร่เท่าดาเมจที่ทำ\n":"")+(m.charge?"⚡ จู่โจม: โจมตีได้ทันทีที่ลงสนาม\n":""); d.appendChild(_kw); }
   if(isMe) d.onclick=()=>onMyMinionClick(m); else d.onclick=()=>onEnemyMinionClick(m);
-  d.ondragover=(e)=>{ if(DRAG) e.preventDefault(); }; d.ondrop=(e)=>{ e.preventDefault(); dropOnTarget(m); };
-  d.onmouseenter=()=>showPreview(m.cardId,m); d.onmouseleave=hidePreview;
+  d.onmouseenter=()=>showPreview(m.cardId,m,d); d.onmouseleave=hidePreview;
+  attachPeek(d,m.cardId,m);
   updateMinionNode(d,m,isMe); return d; }
 
 /* แก้แค่ตัวเลข/สถานะของยูนิตที่มีอยู่แล้วในสนาม (โจมตี/เลือด/สถานะ) โดยไม่แตะ Artwork */
 function updateMinionNode(d,m,isMe){
-  d.classList.toggle("taunt",!!m.taunt);
+  d.classList.toggle("taunt",!!(m.taunt||m.auraTaunt));
   d.classList.toggle("shield",!!m.shield);
   d.classList.toggle("stealth",!!m.stealth);
   // Divine Shield ring
@@ -139,10 +157,16 @@ function updateMinionNode(d,m,isMe){
   if(sick){ if(!sickOv){ sickOv=el("div","sick-overlay"); const si=document.createElement("img"); si.src="art/sleeping.svg"; si.alt=""; sickOv.appendChild(si); sickOv.appendChild(el("div","sick-label","หมดแรง")); d.appendChild(sickOv); } }
   else if(sickOv) sickOv.remove();
   let tauntBadge=d.querySelector(".taunt-badge");
-  if(m.taunt){ if(!tauntBadge){ tauntBadge=el("div","taunt-badge","🛡 คุ้มกัน"); d.appendChild(tauntBadge); } }
+  if(m.taunt||m.auraTaunt){ if(!tauntBadge){ tauntBadge=el("div","taunt-badge","🛡 คุ้มกัน"); d.appendChild(tauntBadge); } }
   else if(tauntBadge) tauntBadge.remove();
+  const aiming = !!SEL || !!(PENDING&&PENDING.ttype);
+  const valid = isTargetableMinion(m);
+  const isOrigin = SEL===m || (PENDING&&PENDING.inst===m);
   if(isMe){ d.classList.toggle("ready", canUnitAttack(m) && !(MODE==="ai"&&G.turn===1) && !MOVING); d.classList.toggle("selected", SEL===m||(!!MOVING&&MOVING.uid===m.uid)); }
-  else d.classList.toggle("targetable", isTargetableMinion(m)); }
+  d.classList.toggle("targetable", valid && !isMe);            // เป้าศัตรู = ขอบแดง
+  d.classList.toggle("targetable-friend", valid && isMe);      // เป้าเพื่อน = ขอบเขียว
+  d.classList.toggle("dim-target", aiming && !valid && !isOrigin); }  // หรี่เป้าที่เลือกไม่ได้
+
 
 function renderOppHand(o){ const row=document.getElementById("handTop"); if(!row) return;
   const n=G.p[o].hand.length; if(row._oppSig===n) return; row._oppSig=n;
@@ -161,9 +185,11 @@ function showGraveyard(o){ const p=G.p[o]; const ids=p.deadMinions||[];
   ov2.onclick=(e)=>{ if(e.target===ov2) ov2.remove(); }; }
 
 function aiMulligan(o){ const p=G.p[o];
-  p.hand.forEach((e,i)=>{ if(e.id!=="coin"&&CARDS[e.id].cost>=5&&p.deck.length>0){
-    p.deck.push(e.id); p.deck=shuffle(p.deck);
-    const nid=p.deck.pop(); p.hand[i]={id:nid,cost:CARDS[nid].cost}; } }); }
+  // ทิ้งการ์ดแพง (6+) ทิ้งเสมอ, cost 5 ทิ้งครึ่งหนึ่ง, เก็บการ์ดถูกไว้เปิดเกม
+  p.hand.forEach((e,i)=>{ if(e.id==="coin"||p.deck.length===0) return;
+    const c=CARDS[e.id].cost; const toss = c>=6 || (c===5 && Math.random()<0.5);
+    if(toss){ p.deck.push(e.id); p.deck=shuffle(p.deck);
+      const nid=p.deck.pop(); p.hand[i]={id:nid,cost:CARDS[nid].cost}; } }); }
 
 function showMulligan(o,onDone){ ov.classList.remove("hidden"); ov.classList.remove("startbg");
   const p=G.p[o]; const marked=new Set();
@@ -208,7 +234,7 @@ function showMulligan(o,onDone){ ov.classList.remove("hidden"); ov.classList.rem
 
 function renderHand(o){ const row=document.getElementById("handBot"); const p=G.p[o];
   const myTurn = G.turn===o && !(MODE==="ai"&&G.turn===1);
-  const sig=p.hand.map(e=>e.id+":"+e.cost).join(",");
+  const sig=p.hand.map(e=>e.id+":"+e.cost+(e.prisoner?"P":"")).join(",");
   if(row._handOwner===o && row._handSig===sig){
     // โครงสร้างมือไม่เปลี่ยน (ไม่มีการ์ดเข้า/ออก) → แก้แค่คลาสสถานะของแต่ละใบ
     const cards=[...row.querySelectorAll(".card")];
@@ -217,7 +243,7 @@ function renderHand(o){ const row=document.getElementById("handBot"); const p=G.
       c.classList.toggle("unaffordable",unaffordable);
       c.classList.toggle("playable", !unaffordable && myTurn && canPlayCard(o,entry));
       c.classList.toggle("selectedcard", (PLACING&&PLACING.handIndex===i)||(PENDING&&PENDING.handIndex===i));
-      c.draggable=myTurn; });
+      c.draggable=false; });   // ใช้ pointer-drag เท่านั้น (กัน native HTML5 drag มาตัดการลาก)
     return; }
   [...row.querySelectorAll(".card")].forEach(c=>c.remove());
   p.hand.forEach((entry,i)=>{ const def=CARDS[entry.id]; let cls="card "+(def.rarity||"common")+" cls-"+def.cls; if(def.type==="spell") cls+=" spell";
@@ -228,20 +254,22 @@ function renderHand(o){ const row=document.getElementById("handBot"); const p=G.
     c.appendChild(el("div","cost"+(entry.cost<def.cost?" disc":""),entry.cost));
     const artEl=buildArt(entry.id,def.art,"art");
     const _ti=attackTypeIcon(def); if(_ti) artEl.appendChild(el("div","type-icon",_ti));
-    artEl.appendChild(el("div","cname",def.name));
+    artEl.appendChild(el("div","cname"+nameCls(def.name),def.name));
     c.appendChild(artEl);
     const descEl=el("div","desc"); const desc=def.desc||""; const ci=desc.indexOf(":");
     if(ci>-1) descEl.innerHTML=`<b>${desc.slice(0,ci+1)}</b>${desc.slice(ci+1)}`; else descEl.textContent=desc;
-    const dLen=desc.length; descEl.style.fontSize=dLen>90?"3px":dLen>60?"3.8px":dLen>35?"5px":"6.5px";
+    const dLen=desc.length; descEl.style.fontSize=dLen>90?"4.5px":dLen>60?"5.2px":dLen>35?"6px":"7px";
     c.appendChild(descEl);
     const foot=el("div","tribe-row");
-    if(def.type==="minion"||def.type==="weapon") foot.appendChild(el("div","atk",def.atk));
+    if(entry.prisoner){ const pb=el("div","prisoner-badge","⛓️ เชลย"); c.appendChild(pb); }
+    if(def.type==="minion"||def.type==="weapon") foot.appendChild(el("div","atk",entry.prisoner?1:def.atk));
     if(def.type==="minion") foot.appendChild(el("span","tribe",tribeLabel(def)));
-    if(def.type==="minion"||def.type==="weapon") foot.appendChild(el("div","hp",def.type==="weapon"?def.dur:def.hp));
+    if(def.type==="minion"||def.type==="weapon") foot.appendChild(el("div","hp",entry.prisoner?1:(def.type==="weapon"?def.dur:def.hp)));
     c.appendChild(foot);
     if(PLACING&&PLACING.handIndex===i) c.classList.add("selectedcard"); if(PENDING&&PENDING.handIndex===i) c.classList.add("selectedcard");
-    c.onclick=()=>onCardClick(o,i); c.onmouseenter=()=>showPreview(entry.id); c.onmouseleave=hidePreview;
-    c.draggable=myTurn; c.ondragstart=(e)=>onDragStart(o,i,e); c.ondragend=onDragEnd;
+    c.onclick=()=>onCardClick(o,i); c.onmouseenter=()=>showPreview(entry.id,null,c); c.onmouseleave=hidePreview;
+    attachPeek(c,entry.id);
+c.draggable=false; if(myTurn) c.onpointerdown=(e)=>startPointerDrag(o,i,e,c);
     row.appendChild(c); });
   row._handOwner=o; row._handSig=sig; }
 
@@ -252,28 +280,30 @@ function isTargetableMinion(m){ if(PENDING){ return spellValid(PENDING.ttype,m,P
   if(SEL) return canAttackTarget(SEL,m); return false; }
 
 /* =================== CLICK =================== */
-function onMyMinionClick(m){ if(G.over||(MODE==="ai"&&G.turn===1)) return;
+function onMyMinionClick(m){ if(consumePeek()) return; if(G.over||(MODE==="ai"&&G.turn===1)) return;
   if(PENDING){ if(isTargetableMinion(m)) resolvePending(m); return; }
   if(MOVING){
     if(MOVING.uid===m.uid){ MOVING=null; SEL=null; } else { MOVING=null; SEL=m; }
     PLACING=null; render(); return; }
   if(SEL===m){
     const p=G.p[m.owner], other=m.line==="front"?"back":"front";
-    if(m.canMove && p[other].includes(null)){ MOVING={uid:m.uid,srcLine:m.line,owner:m.owner}; PLACING=null; render(); return; }
+    if(p.locked){ log("⛓️ ถูกสะกดทัพโดยขุนพันธ์ — สลับตำแหน่งไม่ได้"); SEL=null; render(); return; }
+    if(m.canMove && p[other].includes(null)){ MOVING={uid:m.uid,srcLine:m.line,owner:m.owner}; PLACING=null;
+      if(CARDS[m.cardId].onReposition) log(`✨ ย้าย ${m.name} จะเปิด 'วิถีโจร' (เอฟเฟกต์พิเศษ)`); render(); return; }
     SEL=null; PLACING=null; render(); return; }
   if(!canUnitAttack(m)){ SEL=m; PLACING=null; log(m.canMove?"โจมตีไม่ได้ — กดอีกครั้งเพื่อย้ายตำแหน่ง":"ยังเคลื่อนที่ไม่ได้เทิร์นนี้"); render(); return; }
   SEL=m; PLACING=null; render(); }
-function onEnemyMinionClick(m){ if(G.over) return; if(PENDING){ if(isTargetableMinion(m)) resolvePending(m); return; } if(SEL) doAttack(SEL,m); }
+function onEnemyMinionClick(m){ if(consumePeek()) return; if(G.over) return; if(PENDING){ if(isTargetableMinion(m)) resolvePending(m); return; } if(SEL) doAttack(SEL,m); }
 function onHeroClick(o){ if(G.over) return;
   if(PENDING){ if(o!==G.turn && isTargetableHero(o)) resolvePending(G.p[o].hero); return; }
   if(SEL && o!==G.turn){ doAttack(SEL,G.p[o].hero); return; }
   if(o===G.turn && !(MODE==="ai"&&G.turn===1)){ const p=G.p[o]; if(p.weapon&&p.hero.canAttack&&p.hero.atk>0){ SEL=(SEL===p.hero)?null:p.hero; PLACING=null; render(); } } }
 function resolvePending(target){ const pn=PENDING; if(pn.kind==="spell"){ const o=pn.owner; const entry=G.p[o].hand[pn.handIndex]; const def=CARDS[entry.id];
-    if(G.p[o].baht<entry.cost){ log("เงินไม่พอ"); return; } pay(o,entry); G.p[o].hand.splice(pn.handIndex,1); log(`${G.p[o].name} ใช้ ${def.name}`);
+    if(G.p[o].baht<entry.cost){ log("เงินไม่พอ"); return; } pay(o,entry); G.p[o].hand.splice(pn.handIndex,1); (G.p[o].cardsPlayedThisTurn||=[]).push(entry.id); triggerOnEnemyPlay(o,pn.cost||entry.cost||0); log(`${G.p[o].name} ใช้ ${def.name}`);
     if(o!==viewer()) announce(entry.id,"🔮 "+def.name,def.desc||"",G.p[o].cls);
-    if(def.spell) def.spell(o,target); finishPlay(o); }
+    if(def.spell){ if(target) spellBurstAnim(target.isHero?"hero"+target.owner:"m"+target.uid); def.spell(o,target); } finishPlay(o); }
   else if(pn.kind==="power"){ useHeroPower(pn.owner,target); }
-  else if(pn.kind==="battlecry"){ const def=CARDS[pn.cardId]; log(`${G.p[pn.owner].name} — ${def.name}: เปิดตัว!`); if(def.battlecry) def.battlecry(pn.owner,target); finishPlay(pn.owner); } }
+  else if(pn.kind==="battlecry"){ const def=CARDS[pn.cardId]; log(`${G.p[pn.owner].name} — ${def.name}: เปิดตัว!`); if(def.battlecry) def.battlecry(pn.owner,target,pn.inst); finishPlay(pn.owner); } }
 
 /* =================== PREVIEW / TOOLTIP =================== */
 let tipEl=null;
@@ -282,9 +312,10 @@ function addTip(node,text){ node.addEventListener("mouseenter",e=>{ hideTip(); t
   node.addEventListener("mousemove",moveTip); node.addEventListener("mouseleave",hideTip); }
 function moveTip(e){ if(tipEl){ tipEl.style.left=(e.clientX+14)+"px"; tipEl.style.top=(e.clientY+14)+"px"; } }
 function showHeroTip(p){ hideTip(); let t=p.name; if(p.immune) t+=" [อมตะ]"; if(p.weapon) t+=`\nอาวุธ ${p.weapon.atk}/${p.weapon.dur}`; tipEl=el("div","tooltip",t); document.body.appendChild(tipEl); }
-const ATTR={human:"⚔️",ghost:"👻",neutral:"🪙",chaos:"🐅"}, CLSLABEL={human:"มนุษย์",ghost:"ผี",neutral:"กลาง",chaos:"ซุ้มเสือโจร"};
-const TAGLABEL={soldier:"มนุษย์",machine:"เครื่องจักร",animal:"สัตว์"};
-function tribeLabel(d){ return TAGLABEL[d.tag]||CLSLABEL[d.cls]||""; }
+const ATTR={human:"⚔️",ghost:"👻",neutral:"🪙",chaos:"🐅",hanthawaddy:"🐘"}, CLSLABEL={human:"ทหารอยุธยา",ghost:"ผี",neutral:"กลาง",chaos:"ซุ้มเสือโจร",hanthawaddy:"หงสาวดี"};
+const TAGLABEL={machine:"เครื่องจักร",beast:"สัตว์ป่า",commander:"แม่ทัพ",building:"สิ่งปลูกสร้าง"};
+const SOLDIER_LABEL={human:"ทหารอยุธยา",hanthawaddy:"ทหารหงสาวดี"};
+function tribeLabel(d){ if(d.tag==="soldier") return SOLDIER_LABEL[d.cls]||"ทหาร"; return TAGLABEL[d.tag]||CLSLABEL[d.cls]||""; }
 function attackTypeIcon(d){ if(d.type!=="minion"||d.cannotAttack) return ""; const kw=d.kw||[]; if(kw.includes("assassin")) return "🗡️"; if(kw.includes("ranged")) return "🏹"; return "⚔️"; }
 function typeLabel(d){ return d.type==="minion"?"ตัวละคร":d.type==="weapon"?"อาวุธ":"คาถา"; }
 function rarityStars(r){ return ({common:1,rare:2,epic:3,legendary:4})[r]||1; }
@@ -298,7 +329,7 @@ function fullCardDom(cardId,inst){ const d=CARDS[cardId];
   const descEl=el("div","desc"); const desc=d.desc||""; const ci=desc.indexOf(":");
   if(ci>-1) descEl.innerHTML=`<b>${desc.slice(0,ci+1)}</b>${desc.slice(ci+1)}`; else if(desc) descEl.textContent=desc;
   artEl.appendChild(descEl); c.appendChild(artEl);
-  c.appendChild(el("div","cname",d.name));
+  c.appendChild(el("div","cname"+nameCls(d.name),d.name));
   const foot=el("div","tribe-row");
   if(d.type==="minion"||d.type==="weapon") foot.appendChild(el("div","atk",(inst?effAtk(inst):d.atk)));
   if(d.type==="minion") foot.appendChild(el("span","tribe",tribeLabel(d)));
@@ -332,9 +363,32 @@ function explainBox(d){ const items=mechExplain(d); if(!items.length) return nul
   const box=el("div","mechbox"); box.appendChild(el("div","mechhead","📖 กลไกการ์ด"));
   items.forEach(([t,desc])=>{ const it=el("div","mechitem"); it.appendChild(el("div","mt",t)); it.appendChild(el("div","md",desc)); box.appendChild(it); });
   return box; }
-function showPreview(cardId,inst){ const p=document.getElementById("preview"); if(!p) return; p.innerHTML="";
-  const box=explainBox(CARDS[cardId]); if(box) p.appendChild(box); p.appendChild(fullCardDom(cardId,inst)); p.classList.remove("hidden"); }
+function showPreview(cardId,inst,anchorEl){ if(typeof PDRAG!=="undefined"&&PDRAG&&PDRAG.moved) return; const p=document.getElementById("preview"); if(!p) return; p.innerHTML="";
+  const box=explainBox(CARDS[cardId]); if(box) p.appendChild(box); p.appendChild(fullCardDom(cardId,inst)); p.classList.remove("hidden");
+  // Hearthstone-style: ลอยการ์ดใหญ่ขึ้นตรงเหนือสิ่งที่ชี้ (ระยะสายตาเป็นศูนย์) — ไม่ใช่มุมจอ
+  if(anchorEl && anchorEl.getBoundingClientRect){
+    p.style.right="auto"; p.style.bottom="auto"; p.style.left="-9999px"; p.style.top="0px";
+    requestAnimationFrame(()=>{ const r=anchorEl.getBoundingClientRect(); const pr=p.getBoundingClientRect();
+      let left=r.left+r.width/2-pr.width/2;
+      let top=r.top-pr.height-14;                                   // วางเหนือ
+      if(top<8) top=Math.min(r.bottom+14, innerHeight-pr.height-8); // ไม่มีที่ด้านบน → พลิกลงล่าง
+      left=Math.max(8,Math.min(left,innerWidth-pr.width-8));
+      p.style.left=left+"px"; p.style.top=Math.max(8,top)+"px"; });
+  } else { p.style.left="auto"; p.style.top="auto"; p.style.right="16px"; p.style.bottom="12px"; } }
 function hidePreview(){ const p=document.getElementById("preview"); if(p){ p.classList.add("hidden"); p.innerHTML=""; } }
+
+/* มือถือไม่มี hover — กดค้าง ~250ms เพื่อ "ส่อง" การ์ด (โชว์ preview ใหญ่ที่อ่านได้)
+   แตะสั้น = เล่นตามปกติ · _peeked กันไม่ให้ปล่อยนิ้วแล้วเผลอเล่นการ์ด */
+let _peekTimer=null, _peeked=false;
+function attachPeek(node,cardId,inst){
+  node.addEventListener("touchstart",()=>{ _peeked=false;
+    _peekTimer=setTimeout(()=>{ _peeked=true; showPreview(cardId,inst,node); },250); },{passive:true});
+  const clear=()=>{ if(_peekTimer){ clearTimeout(_peekTimer); _peekTimer=null; } };
+  node.addEventListener("touchmove",clear,{passive:true});
+  node.addEventListener("touchend",()=>{ clear(); if(_peeked) hidePreview(); });
+  node.addEventListener("touchcancel",()=>{ clear(); hidePreview(); }); }
+function consumePeek(){ if(_peeked){ _peeked=false; hidePreview(); return true; } return false; }
+
 
 /* =================== DECK LIST (เช็กการ์ดในเด็คตัวเอง) =================== */
 function showDeckList(o){ const p=G.p[o];
@@ -373,7 +427,7 @@ function dbkCardDom(id){
   if(ci>-1) descEl.innerHTML=`<b>${desc.slice(0,ci+1)}</b>${desc.slice(ci+1)}`; else if(desc) descEl.textContent=desc;
   artEl.appendChild(descEl);
   c.appendChild(artEl);
-  c.appendChild(el("div","cname",def.name));
+  c.appendChild(el("div","cname"+nameCls(def.name),def.name));
   const foot=el("div","tribe-row");
   if(def.type==="minion"||def.type==="weapon") foot.appendChild(el("div","atk",def.atk));
   if(def.type==="minion") foot.appendChild(el("span","tribe",tribeLabel(def)));
@@ -474,7 +528,7 @@ function dbkSetFaction(f){ DBK.faction=f; DBK.page=0; DBK.deck={}; DBK.deckId=nu
   const nameEl=document.getElementById("dbkDeckName"); if(nameEl) nameEl.value=DBK.name;
   const saveEl=document.getElementById("dbkSave"); if(saveEl) saveEl.textContent="💾 บันทึกทัพ";
   document.querySelectorAll("#dbkFactionTabs .dbk-ftab").forEach(b=>b.classList.toggle("active",b.dataset.f===f));
-  const _he={human:"🤴",ghost:"👰",chaos:"🐅"}; const hi=document.getElementById("dbkHeroImg"); hi.innerHTML=""; hi.appendChild(buildArt("hero_"+f,_he[f]||"🐅","",null));
+  const _he={human:"🤴",ghost:"👰",chaos:"🐅",hanthawaddy:"🐘"}; const hi=document.getElementById("dbkHeroImg"); hi.innerHTML=""; hi.appendChild(buildArt("hero_"+f,_he[f]||"🐅","",null));
   dbkRenderSavedDecks(); dbkRenderDeck(); dbkRenderGrid(); }
 
 function showDeckBuilder(){
@@ -486,6 +540,7 @@ function showDeckBuilder(){
         <button class="dbk-ftab" data-f="human">⚔️ อยุธยา</button>
         <button class="dbk-ftab" data-f="ghost">👻 พระโขนง</button>
         <button class="dbk-ftab" data-f="chaos">🐅 ซุ้มเสือโจร</button>
+        <button class="dbk-ftab" data-f="hanthawaddy">🐘 หงสาวดี</button>
       </div>
       <div class="dbk-filterbar">
         <div class="dbk-tabs" id="dbkSubTabs">
@@ -540,7 +595,7 @@ function showDeckBuilder(){
       document.querySelectorAll("#dbkManaFilter .dbk-manabtn").forEach(x=>x.classList.toggle("active",x===b)); dbkRenderGrid(); }; });
   document.getElementById("dbkSearch").oninput=(e)=>{ DBK.search=e.target.value.trim(); DBK.page=0; dbkRenderGrid(); };
   document.getElementById("dbkDeckName").oninput=(e)=>{ DBK.name=e.target.value; };
-  const heroEmoji={human:"🤴",ghost:"👰",chaos:"🐅"}; document.getElementById("dbkHeroImg").appendChild(buildArt("hero_"+DBK.faction,heroEmoji[DBK.faction]||"🐅","",null));
+  const heroEmoji={human:"🤴",ghost:"👰",chaos:"🐅",hanthawaddy:"🐘"}; document.getElementById("dbkHeroImg").appendChild(buildArt("hero_"+DBK.faction,heroEmoji[DBK.faction]||"🐅","",null));
   document.getElementById("dbkNewDeck").onclick=()=>{
     DBK.deckId=null; DBK.deck={}; DBK.name="ทัพใหม่";
     document.getElementById("dbkDeckName").value=DBK.name;
@@ -566,7 +621,8 @@ function showDeckBuilder(){
 
 /* =================== TIMER (1:30 ต่อเทิร์น) =================== */
 function updateTimerUI(){ const t=document.getElementById("timer"); if(!t) return;
-  if(!G || G.over || (MODE==="ai"&&G.turn===1)){ t.innerHTML=""; t._arc=false; return; }
+  // โหมดลุยเดี่ยว (vs AI) ไม่จับเวลา — กดดันโดยไม่จำเป็น
+  if(!G || G.over || MODE==="ai"){ t.innerHTML=""; t._arc=false; return; }
   const r=20, circ=+(2*Math.PI*r).toFixed(1);
   const frac=Math.max(0,timeLeft/TURN_SECONDS); const off=+(circ*(1-frac)).toFixed(1);
   const urgent=timeLeft<=20; const clr=urgent?"#ff6b6b":"#f0c040";
@@ -582,7 +638,7 @@ function updateTimerUI(){ const t=document.getElementById("timer"); if(!t) retur
   if(lb){ lb.setAttribute("fill",clr); lb.textContent=lbl; }
   t.classList.toggle("timer-urgent",urgent); }
 function stopTimer(){ if(TIMER){ clearInterval(TIMER); TIMER=null; } }
-function startTimer(){ stopTimer(); if(!G || G.over || (MODE==="ai"&&G.turn===1)){ updateTimerUI(); return; }
+function startTimer(){ stopTimer(); if(!G || G.over || MODE==="ai"){ updateTimerUI(); return; }
   timeLeft=TURN_SECONDS; updateTimerUI();
   TIMER=setInterval(()=>{ timeLeft--; updateTimerUI();
     if(timeLeft<=0){ stopTimer(); if(!G.over && !(MODE==="ai"&&G.turn===1)){ log("⏱ หมดเวลา! จบเทิร์นอัตโนมัติ"); endTurn(); } } },1000); }
@@ -616,7 +672,7 @@ function hitReact(id,nx,ny){ const t=document.getElementById(id); if(!t) return;
 
 function impactSparks(sr,dr,cls){ const cx=(sr.left+sr.width/2+dr.left+dr.width/2)/2, cy=(sr.top+sr.height/2+dr.top+dr.height/2)/2;
   // ponytail: 6 div sparks; swap to canvas if count needs to scale
-  const colors=cls==="human"?["#ff4400","#ffcc00","#ff8800"]:cls==="ghost"?["#9b30ff","#00ee88","#cc44ff"]:cls==="chaos"?["#d4860c","#ffd06a","#ff8800"]:["#fff","#aaa","#ffe066"];
+  const colors=cls==="human"?["#ff4400","#ffcc00","#ff8800"]:cls==="ghost"?["#9b30ff","#00ee88","#cc44ff"]:cls==="chaos"?["#d4860c","#ffd06a","#ff8800"]:cls==="hanthawaddy"?["#8b0000","#d4af37","#c0392b"]:["#fff","#aaa","#ffe066"];
   for(let i=0;i<6;i++){ const p=document.createElement("div"); const a=(i/6)*Math.PI*2; const r=28+Math.random()*20;
     p.style.cssText=`position:fixed;left:${cx-4}px;top:${cy-4}px;width:8px;height:8px;border-radius:50%;background:${colors[i%3]};pointer-events:none;z-index:600;transition:transform .32s ease-out,opacity .32s ease-out;`;
     document.body.appendChild(p);
@@ -628,17 +684,125 @@ function screenShake(){ const app=document.getElementById("app");
   requestAnimationFrame(()=>app.classList.add("anim-screen-shake"));
   setTimeout(()=>app.classList.remove("anim-screen-shake"),250); }
 
-/* =================== DRAG & DROP =================== */
-function onDragStart(o,i,e){ if(o!==G.turn||(MODE==="ai"&&G.turn===1)){ if(e&&e.preventDefault) e.preventDefault(); return; }
-  const entry=G.p[o].hand[i]; const def=CARDS[entry.id]; if(G.p[o].baht<entry.cost) return;
-  DRAG={handIndex:i,owner:o}; if(e&&e.dataTransfer){ e.dataTransfer.setData("text/plain",String(i)); e.dataTransfer.effectAllowed="move"; }
-  if(def.type==="minion"){ if(fieldCount(G.p[o])<FIELD_MAX){ PLACING={handIndex:i}; PENDING=null; render(); } }
-  else if(def.type==="spell"&&def.target){ PENDING={kind:"spell",handIndex:i,owner:o,ttype:def.target}; PLACING=null; render(); } }
-function onDragEnd(){ DRAG=null; PLACING=null; PENDING=null; render(); }
-function dropOnTarget(m){ if(PENDING && isTargetableMinion(m)) resolvePending(m); }
-function dropOnHero(o){ if(PENDING && isTargetableHero(o)){ resolvePending(G.p[o].hero); return; }
-  if(DRAG && o===G.turn){ const entry=G.p[o].hand[DRAG.handIndex]; if(!entry) return; const def=CARDS[entry.id];
-    if(def.type==="weapon" || (def.type==="spell"&&!def.target)) onCardClick(o,DRAG.handIndex); } }
+function spellBurstAnim(targetId){ const t=document.getElementById(targetId); if(!t) return;
+  const r=t.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  // Expanding ring
+  const ring=document.createElement("div");
+  ring.style.cssText=`position:fixed;left:${cx-48}px;top:${cy-48}px;width:96px;height:96px;border-radius:50%;border:2px solid rgba(180,140,255,.85);pointer-events:none;z-index:600;transition:transform .38s ease-out,opacity .38s ease-out;`;
+  document.body.appendChild(ring);
+  requestAnimationFrame(()=>{ ring.style.transform="scale(2.4)"; ring.style.opacity="0"; });
+  setTimeout(()=>ring.remove(),420);
+  // Flash target
+  t.classList.add("anim-flash"); setTimeout(()=>t.classList.remove("anim-flash"),260);
+  // Sparks
+  const colors=["#c080ff","#ff80c0","#80ccff","#ffe060","#c0ffcc"];
+  for(let i=0;i<10;i++){ const p2=document.createElement("div"); const a=(i/10)*Math.PI*2; const rd=36+Math.random()*24;
+    p2.style.cssText=`position:fixed;left:${cx-5}px;top:${cy-5}px;width:10px;height:10px;border-radius:50%;background:${colors[i%5]};pointer-events:none;z-index:600;transition:transform .36s ease-out,opacity .36s ease-out;`;
+    document.body.appendChild(p2);
+    requestAnimationFrame(()=>{ p2.style.transform=`translate(${Math.cos(a)*rd}px,${Math.sin(a)*rd}px) scale(0.1)`; p2.style.opacity="0"; });
+    setTimeout(()=>p2.remove(),400); } }
+
+/* =================== HEARTHSTONE-STYLE POINTER DRAG (การ์ดตามเมาส์/นิ้ว) =================== */
+let PDRAG=null, _suppressClick=false;
+function startPointerDrag(o,i,e,cardEl){
+  if(PDRAG) return;                                                 // มีการลากค้างอยู่ → ไม่เริ่มซ้อน (กันหลายนิ้ว/หลายปุ่ม)
+  if(e.button!=null && e.button>0) return;                          // เมาส์ซ้าย/แตะเท่านั้น
+  if(o!==G.turn||G.over||(MODE==="ai"&&G.turn===1)) return;
+  const entry=G.p[o].hand[i]; if(!entry || G.p[o].baht<entry.cost) return;
+  PDRAG={o,handIndex:i,id:entry.id,def:CARDS[entry.id],sx:e.clientX,sy:e.clientY,moved:false,clone:null,cardEl,pointerId:e.pointerId};
+  window.addEventListener("pointermove",pdMove);
+  window.addEventListener("pointerup",pdEnd);
+  window.addEventListener("pointercancel",pdEnd); }
+function pdMove(e){ if(!PDRAG || e.pointerId!==PDRAG.pointerId) return;   // เฉพาะ pointer เดิม
+  if(!PDRAG.moved){
+    if(Math.hypot(e.clientX-PDRAG.sx,e.clientY-PDRAG.sy)<8) return;  // ขยับน้อย = ถือเป็นคลิก ไม่ใช่ลาก
+    PDRAG.moved=true; hidePreview();
+    const clone=fullCardDom(PDRAG.id,null); clone.classList.add("drag-ghost");
+    clone.style.position="fixed"; clone.style.zIndex="900"; clone.style.pointerEvents="none";
+    document.body.appendChild(clone); PDRAG.clone=clone;
+    if(PDRAG.cardEl) PDRAG.cardEl.classList.add("dragging-src");
+    // ไฮไลต์ช่องวาง/เป้าหมายผ่านสถานะเดิม (PLACING/PENDING)
+    if(PDRAG.def.type==="minion"){ if(fieldCount(G.p[PDRAG.o])<FIELD_MAX){ PLACING={handIndex:PDRAG.handIndex}; PENDING=null; render(); } }
+    else if(PDRAG.def.type==="spell"&&PDRAG.def.target){ PENDING={kind:"spell",handIndex:PDRAG.handIndex,owner:PDRAG.o,ttype:PDRAG.def.target}; PLACING=null; render(); }
+  }
+  if(PDRAG.clone){ PDRAG.clone.style.left=e.clientX+"px"; PDRAG.clone.style.top=e.clientY+"px"; } }
+function pdEnd(e){ if(PDRAG && e.pointerId!=null && e.pointerId!==PDRAG.pointerId) return;  // ไม่ใช่ pointer ที่กำลังลาก
+  window.removeEventListener("pointermove",pdMove);
+  window.removeEventListener("pointerup",pdEnd);
+  window.removeEventListener("pointercancel",pdEnd);
+  const d=PDRAG; PDRAG=null; if(!d) return;
+  if(d.clone) d.clone.remove();
+  if(d.cardEl) d.cardEl.classList.remove("dragging-src");
+  if(!d.moved) return;                                              // แตะเฉยๆ (ไม่ได้ลาก) → ปล่อยให้ onclick จัดการ
+  _suppressClick=true; setTimeout(()=>{ _suppressClick=false; },150); // กัน synthetic click ที่ตามหลัง pointerup
+  resolvePointerDrop(d, document.elementFromPoint(e.clientX,e.clientY)); }
+function elToTarget(el){ if(!el||!el.closest) return null;
+  const mn=el.closest(".minion"); if(mn&&mn.id&&mn.id[0]==="m"){ const uid=+mn.id.slice(1); for(const p of G.p) for(const m of allUnits(p)) if(m.uid===uid) return m; }
+  const h=el.closest(".hero"); if(h&&h.id&&h.id.indexOf("hero")===0){ const o=+h.id.slice(4); return G.p[o].hero; }
+  return null; }
+function resolvePointerDrop(d,el){ const o=d.o, def=d.def;
+  // เทิร์นเปลี่ยน/เกมจบกลางการลาก (เช่น timer หมดใน PvP) → ยกเลิก กันวางผิดฝั่ง
+  if(G.over || o!==G.turn){ cancelDragState(); return; }
+  // มือเปลี่ยน (เช่นโดน effect) → index อาจไม่ตรง ยกเลิกเพื่อความปลอดภัย
+  if(!G.p[o].hand[d.handIndex] || G.p[o].hand[d.handIndex].id!==d.id){ cancelDragState(); return; }
+  if(def.type==="minion"){
+    const slot=el&&el.closest?el.closest(".slot:not(.move-slot)"):null;
+    if(slot&&slot.dataset&&slot.dataset.line!=null&&fieldCount(G.p[o])<FIELD_MAX){ PLACING={handIndex:d.handIndex}; placeMinion(slot.dataset.line,+slot.dataset.idx); }
+    else cancelDragState();
+    return; }
+  const entry=G.p[o].hand[d.handIndex];
+  if(def.type==="weapon"){
+    if(entry&&G.p[o].baht>=entry.cost){ pay(o,entry); G.p[o].hand.splice(d.handIndex,1); equipWeapon(o,entry.id); finishPlay(o); }
+    else cancelDragState();
+    return; }
+  // spell
+  if(def.target){ const tgt=elToTarget(el);
+    if(tgt && PENDING && spellValid(PENDING.ttype, tgt.isHero?{isHero:true,owner:tgt.owner}:tgt, PENDING.owner)) resolvePending(tgt);
+    else cancelDragState();
+  } else {  // คาถาไม่เล็งเป้า → ปล่อยที่ไหนก็ใช้
+    if(entry&&G.p[o].baht>=entry.cost){ pay(o,entry); G.p[o].hand.splice(d.handIndex,1); log(`${G.p[o].name} ใช้ ${def.name}`); if(def.spell) def.spell(o,null); finishPlay(o); }
+    else cancelDragState(); } }
+function cancelDragState(){ PLACING=null; PENDING=null; SEL=null; render(); }
+
+/* =================== AIM ARROW (Hearthstone-style) =================== */
+let _aim={x:innerWidth/2,y:innerHeight/2};
+function aimOriginEl(){
+  if(SEL) return document.getElementById(SEL.isHero?("hero"+SEL.owner):("m"+SEL.uid));
+  if(PENDING){
+    if(PENDING.kind==="battlecry"&&PENDING.inst) return document.getElementById("m"+PENDING.inst.uid);
+    if(PENDING.kind==="spell") return document.querySelector("#handBot .card.selectedcard");
+    if(PENDING.kind==="power") return document.querySelector(".heropower:not(.opp)");
+  }
+  return null;
+}
+function isAiming(){ return !PDRAG && !!aimOriginEl(); }
+function aimSvg(){ let s=document.getElementById("aimArrow");
+  if(!s){ const NS="http://www.w3.org/2000/svg"; s=document.createElementNS(NS,"svg"); s.id="aimArrow";
+    const line=document.createElementNS(NS,"path"); line.setAttribute("class","aim-line"); line.id="aimLine";
+    const head=document.createElementNS(NS,"polygon"); head.setAttribute("class","aim-head"); head.id="aimHead";
+    s.appendChild(line); s.appendChild(head); document.body.appendChild(s); }
+  return s; }
+function updateAim(){ const existing=document.getElementById("aimArrow");
+  if(!isAiming()){ if(existing) existing.style.display="none"; return; }
+  const origin=aimOriginEl(); if(!origin){ if(existing) existing.style.display="none"; return; }
+  const svg=aimSvg(); svg.style.display="block";
+  const r=origin.getBoundingClientRect(); const ox=r.left+r.width/2, oy=r.top+r.height/2;
+  const mx=_aim.x, my=_aim.y;
+  // เป้าใต้เคอร์เซอร์ valid ไหม → เปลี่ยนสีลูกศร (เขียว=ตีได้ / แดง=ยังไม่ valid)
+  const tgt=elToTarget(document.elementFromPoint(mx,my)); let good=false;
+  if(tgt){ const tobj=tgt.isHero?{isHero:true,owner:tgt.owner}:tgt;
+    if(SEL) good=canAttackTarget(SEL,tobj);
+    else if(PENDING&&PENDING.ttype) good=spellValid(PENDING.ttype,tobj,PENDING.owner); }
+  const dist=Math.hypot(mx-ox,my-oy);
+  const cx=(ox+mx)/2, cy=(oy+my)/2 - Math.min(150,dist*0.35) - 22;   // โค้งขึ้นแบบ HS
+  const ang=Math.atan2(my-cy,mx-cx); const L=28,W=16;
+  document.getElementById("aimLine").setAttribute("d",`M ${ox} ${oy} Q ${cx} ${cy} ${mx} ${my}`);
+  document.getElementById("aimHead").setAttribute("points",
+    `${mx},${my} ${mx-L*Math.cos(ang)+W*Math.sin(ang)},${my-L*Math.sin(ang)-W*Math.cos(ang)} ${mx-L*Math.cos(ang)-W*Math.sin(ang)},${my-L*Math.sin(ang)+W*Math.cos(ang)}`);
+  svg.classList.toggle("aim-good",good);
+}
+if(!window._aimBound){ window._aimBound=true;
+  window.addEventListener("pointermove",(e)=>{ _aim.x=e.clientX; _aim.y=e.clientY; if(isAiming()) updateAim(); },{passive:true}); }
 
 /* =================== FLOAT =================== */
 function floatText(anchorId,text,color){ const node=document.getElementById(typeof anchorId==="number"?"m"+anchorId:anchorId)||document.getElementById("m"+anchorId);
@@ -675,14 +839,102 @@ function showStart(){ ov.classList.remove("hidden"); ov.classList.add("startbg")
     <button class="btn cta alt" id="btnHot">ดวลเดือด<br><span class="cta-sub">(PvP 1v1)</span></button>
   </div>
   <div class="start-row2">
+    <button class="btn-tutorial" id="btnStory">📜 เนื้อเรื่อง</button>
     <button class="btn-tutorial" id="btnHelp">📖 ตำราพิชัยสงคราม (วิธีเล่น)</button>
     <button class="btn-tutorial" id="btnDeckBuilder">🃏 จัดทัพ (Deck Builder)</button>
   </div>`;
   document.getElementById("startLogo").appendChild(buildArt("logo","LAST FIELD","",null));
   document.getElementById("btnAI").onclick=()=>{ MODE="ai"; chooseClass(); };
   document.getElementById("btnHot").onclick=()=>{ MODE="hotseat"; chooseClass(); };
+  document.getElementById("btnStory").onclick=showStory;
   document.getElementById("btnHelp").onclick=showTutorial;
   document.getElementById("btnDeckBuilder").onclick=showDeckBuilder; }
+
+/* =================== เนื้อเรื่อง (Story / Lore) =================== */
+// แผนผังความสัมพันธ์ 4 ฝ่าย: มุมมองของ "แถว" ที่มีต่อ "คอลัมน์"
+const REL_FACTIONS=[
+  {key:"human",       icon:"🏰", name:"อยุธยา"},
+  {key:"hanthawaddy", icon:"🐘", name:"หงสาวดี"},
+  {key:"ghost",       icon:"👻", name:"พระโขนง"},
+  {key:"chaos",       icon:"🐅", name:"ซุ้มเสือโจร"},
+];
+// [from][to] = {v:มุมมอง, t:โทน (foe/threat/prey/avoid)}
+const REL_MATRIX={
+  human:{ hanthawaddy:{v:"ศัตรูคู่อาฆาต",t:"foe"}, ghost:{v:"ภัยเหนือธรรมชาติ",t:"threat"}, chaos:{v:"กบฏทรยศ",t:"foe"} },
+  hanthawaddy:{ human:{v:"เป้าหมายหลัก",t:"foe"}, ghost:{v:"ความงมงาย",t:"avoid"}, chaos:{v:"แรงงานเถื่อน",t:"prey"} },
+  ghost:{ human:{v:"ผู้รบกวนความสงบ",t:"threat"}, hanthawaddy:{v:"เครื่องผลิตวิญญาณ",t:"prey"}, chaos:{v:"เหยื่ออันโอชะ",t:"prey"} },
+  chaos:{ human:{v:"แหล่งขโมยเสบียง",t:"prey"}, hanthawaddy:{v:"มหาอำนาจต้องหลบ",t:"avoid"}, ghost:{v:"พื้นที่อันตราย",t:"avoid"} },
+};
+function buildRelMatrix(){
+  let head="<tr><th class='rm-corner'>มุมมอง ↘ ต่อ →</th>";
+  for(const c of REL_FACTIONS) head+=`<th class="rm-col f-${c.key}">${c.icon}<br>${c.name}</th>`;
+  head+="</tr>";
+  let rows="";
+  for(const r of REL_FACTIONS){
+    rows+=`<tr><th class="rm-row f-${r.key}">${r.icon} ${r.name}</th>`;
+    for(const c of REL_FACTIONS){
+      if(r.key===c.key){ rows+=`<td class="rm-self">—</td>`; continue; }
+      const cell=REL_MATRIX[r.key][c.key];
+      rows+=`<td class="rm-cell rm-${cell.t}">${cell.v}</td>`;
+    }
+    rows+="</tr>";
+  }
+  return `<table class="rel-matrix">${head}${rows}</table>`;
+}
+
+function showStory(){
+  const m=el("div","tutorial-modal story-modal"); m.id="storyModal";
+  m.innerHTML=`<div class="tutorial-box story-box">
+    <h2>📜 ปฐมบทแห่งสมรภูมิสุดท้าย</h2>
+    <p class="story-lead">ในยุคทองที่กรุงศรีอยุธยารุ่งเรืองถึงขีดสุดในฐานะมหานครแห่งมนตราและการค้าโลก แผ่นดินไหวครั้งใหญ่ที่ชานเมืองท้ายน้ำได้เผยให้เห็น <b>"ศิลานิลกาฬ"</b> (Aether-Onyx) แร่เวทมนตร์โบราณเปล่งประกายฟ้าอมม่วง ขุมพลังบริสุทธิ์ที่หลับใหลมานับพันปี</p>
+    <p class="story-lead">พื้นที่นั้นบิดเบี้ยวด้วยรัศมีพลังงาน ท้องฟ้าย้อมสีออโรร่า ต้นไม้กลายเป็นคริสตัล ทางการสั่งปิดผนึกและขนานนามมันว่า <b>"Last Field"</b> ทว่ากลิ่นอายของแร่ได้ดึงดูดขั้วอำนาจทั้งสี่ให้มาเผชิญหน้ากัน...</p>
+    <div class="story-factions">
+      <div class="story-faction f-human">
+        <h3>🛡️ ราชอาณาจักรอยุธยา</h3>
+        <p class="story-quote">"อำนาจที่ควบคุมไม่ได้ คือหายนะที่รอวันปะทุ"</p>
+        <p>กองทัพหลวงและนักรบเกราะหนักมองว่าแร่นี้คือดาบสองคม — ขับเคลื่อน <b>ทัพเครื่องจักร</b>และปืนใหญ่นารายณ์สังหารได้ แต่หากรั่วไหลจะล้างเมืองทั้งเมือง</p>
+        <p class="story-goal">🎯 บุกเข้า Last Field เพื่อ <b>ปิดผนึก</b>เตาปฏิกรณ์ธรรมชาติ กางบาเรียคุ้มกันขีดสุด และผูกขาดการสกัดแร่เพื่อรัฐเท่านั้น</p>
+      </div>
+      <div class="story-faction f-ghost">
+        <h3>👻 ผีพระโขนง</h3>
+        <p class="story-quote">"แร่แห่งชีวิต คือกุญแจปลดแอกวิญญาณ"</p>
+        <p>สำหรับภูตผี ศิลานิลกาฬคือ <b>"หยาดน้ำตาแห่งปรโลก"</b> ที่มีความถี่สอดคล้องกับโลกความตาย เมื่อวิญญาณดูดซับ ร่างโปร่งแสงจะก่อตัวเป็นรูปธรรมและไม่ดับสูญอีก</p>
+        <p class="story-goal">🎯 เถรขวาดและมหาภูตตำนานต้องการยึดใจกลาง Last Field ประกอบพิธี <b>"ประตูผีจุติ"</b> เชื่อมโลกคนเป็น-คนตาย ปลดปล่อยกองทัพวิญญาณนับแสน</p>
+      </div>
+      <div class="story-faction f-chaos">
+        <h3>🐅 ซุ้มโจรเสือ</h3>
+        <p class="story-quote">"กฎหมายมีไว้ให้คนเขลา ส่วนพลังมีไว้ให้ผู้ล่า"</p>
+        <p>ขุนโจรโลกมืดมองแร่เป็น <b>"ทองคำสีเลือด"</b> มูลค่ามหาศาลในตลาดมืด เศษแร่ก้อนเดียวซื้อกองเรือรบ หรือหลอมรวมกับกระบี่อาคมสร้างศาสตราทลายเกราะองครักษ์หลวง</p>
+        <p class="story-goal">🎯 สอดแนม ลอบเร้น บุกปล้น! ขุนเสือสั่งระดมลูกสมุนสลับตำแหน่ง<b>ค่ายกล</b>เจาะแนวป้องกัน ขุดสายแร่หลักให้ได้มากที่สุดก่อนพื้นที่พังทลาย</p>
+      </div>
+      <div class="story-faction f-hanthawaddy">
+        <h3>🐘 จักรวรรดิหงสาวดี</h3>
+        <p class="story-quote">"แผ่นดินที่ไม่ยอมพิชิต ย่อมไม่คู่ควรกับจักรพรรดิ"</p>
+        <p>บุเรงนองได้ยินถึงพลังแร่ศิลานิลกาฬจากสายลับทั่วสุวรรณภูมิ กองทัพหงสาวดีที่เคยเอาชนะอยุธยา กษัตริย์มอญ และพม่าได้มาเผชิญหน้าใน Last Field พร้อมยุทธวิธี<b>ล้อมกำแพงและกดขวัญ</b>ระดับตำนาน</p>
+        <p class="story-goal">🎯 บุเรงนองต้องการแร่เพื่อ<b>หล่อหลอมจักรวรรดิอมตะ</b> — พิชิตทุกฝ่ายบนสนาม บันทึกชัยชนะลงในพงศาวดาร และขยายอาณาจักรหงสาวดีข้ามมิติ</p>
+      </div>
+      <div class="story-faction f-neutral">
+        <h3>⚓ กองทัพอาสาต่างแดน</h3>
+        <p class="story-quote">"ทุกความเสี่ยงบนโลกนี้ ย่อมมีราคาที่เหมาะสม"</p>
+        <p>ข่าวลือเรื่องแร่ทรงพลังกว่ามานาทุกชนิดแพร่ไปตามเส้นทางสายไหมทางทะเล จักรวรรดิตะวันตก-ตะวันออกส่งสายลับ มือระเบิด และทหารรับจ้างระดับพระกาฬแฝงตัวเข้าอยุธยา</p>
+        <p class="story-goal">🎯 ไม่ฝักใฝ่ฝ่ายใด — พร้อมหักหลังทัพหลวง ช่วยโจร หรือรับจ้างผี <b>หากค่าตอบแทนสูงพอ</b></p>
+      </div>
+    </div>
+    <h2 class="rel-title">🔗 แผนผังความสัมพันธ์ระหว่างฝ่าย</h2>
+    <p class="rel-lead">อ่านจากซ้าย: ฝ่ายในแถว <b>มองฝ่ายในคอลัมน์</b>อย่างไร · ศูนย์กลางความขัดแย้งคือการแย่งแร่ <b>ศิลานิลกาฬ</b></p>
+    <div class="rel-matrix-wrap">${buildRelMatrix()}</div>
+    <div class="rel-legend">
+      <span class="rl foe">⚔️ ศัตรูที่ต้องบดขยี้</span>
+      <span class="rl threat">⚠️ ภัยที่ต้องเฝ้าระวัง</span>
+      <span class="rl prey">🩸 เหยื่อ/ทรัพยากร</span>
+      <span class="rl avoid">🌫️ หลบเลี่ยง</span>
+    </div>
+    <p class="story-end">⚔️ เมื่อแนวพรมแดนแตกออกจากการปะทะครั้งแรก ท้องทุ่งนี้กลายเป็นกระดานหมากรุกนองเลือด ผู้ที่รอดชีวิตและครอบครองศิลาอาถรรพ์ จะเป็นผู้กำหนดอนาคตของจักรวาลอยุธยาทั้งหมด!</p>
+    <div style="text-align:center;margin-top:14px;"><button class="btn" id="btnStoryClose">เข้าสู่สมรภูมิ ➜</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  document.getElementById("btnStoryClose").onclick=()=>m.remove();
+  m.addEventListener("click",e=>{ if(e.target===m) m.remove(); }); }
 
 /* =================== ตำราพิชัยสงคราม (Tutorial) =================== */
 function showTutorial(){
@@ -702,6 +954,11 @@ function showTutorial(){
       <li>ยูนิตตีใกล้ที่อยู่ทัพหลังจะ <b>ปลอดภัยแต่โจมตีไม่ได้</b></li>
       <li>ถ้าทัพหน้าศัตรูโล่งหมด เลือกได้ว่าจะตีทัพหลังหรือพุ่งเข้าตีฮีโร่</li>
       <li><b>ลอบสังหาร 🗡️</b> ทะลุทัพหน้าไปเก็บทัพหลังได้ทันที ข้ามตัว 'คุ้มกัน'</li>
+      <li><b>วิถีโจร (ย้ายตำแหน่ง)</b> คลิกยูนิตที่วางแล้ว แล้วคลิกซ้ำเพื่อย้ายทัพหน้า↔หลัง — บางตัว (เสือตำนาน) จะเปิดเอฟเฟกต์พิเศษ แต่จะหมดสิทธิโจมตีเทิร์นนั้น</li>
+      <li><b>ขวัญผวา 😱</b> สะสมครบ 3 สแต็ค ยูนิตจะสติแตกตายทันที (จุดเด่นฝ่ายผีพระโขนง)</li>
+      <li><b>ยันต์ 🛡 (Divine Shield)</b> กันความเสียหายครั้งแรกที่ได้รับ แล้วหายไป</li>
+      <li><b>ดูดวิญญาณ 🩸</b> ดาเมจที่ทำได้ = ฟื้นเลือดฮีโร่คุณเท่ากัน</li>
+      <li>💡 บนมือถือ: <b>กดค้างที่การ์ด</b> เพื่อดูรายละเอียดแบบเต็ม</li>
     </ul>
     <div style="text-align:center;margin-top:14px;"><button class="btn" id="btnTutClose">เข้าใจแล้ว!</button></div>
   </div>`;
@@ -712,11 +969,12 @@ function showTutorial(){
 function chooseClass(){ chosen=[]; chosenDecks=[null,null]; pickOne(0); }
 function pickOne(idx){
   const who=MODE==="ai"?(idx===0?"คุณ":"AI"):`ผู้เล่น ${idx+1}`;
-  const allCls=["human","ghost","chaos"];
+  const allCls=["human","ghost","chaos","hanthawaddy"];
   if(MODE==="ai"&&idx===1){ const left=allCls.filter(c=>!chosen.includes(c)); chosen.push(rand(left.length?left:allCls)); startGame(); return; }
   const featH=["taksin","warelephant","bangrajan","phichai"];
   const featG=["yommaraj","therakwat","krasue","pimark"];
   const featC=["suathai","kunsuea","kongkraphan","tattooer"];
+  const featHan=["bayinnaung","ngahsinbyu","razadarit","blackbannermarshal"];
   ov.classList.remove("hidden"); ov.classList.remove("startbg");
   ov.innerHTML=`<h2 style="margin-bottom:10px">${who} — เลือกฝ่าย</h2>
   <div class="choose-row slide-in">
@@ -744,12 +1002,21 @@ function pickOne(idx){
       <div class="choose-faction-tags">อาคมคงกระพัน · เสือตำนาน · วิถีโจร</div>
       <div class="choose-units" id="unitsChaos"></div>
     </div>
+    <div class="choose-card hanthawaddy" id="pkHanthawaddy">
+      <div class="big" id="bigHanthawaddy"></div>
+      <div class="choose-hero-name">พระมหาอุปราชา มังกะยอชวา</div>
+      <div class="choose-faction-name">🐘 จักรวรรดิหงสาวดี</div>
+      <div class="choose-difficulty">★★★ ยาก</div>
+      <div class="choose-faction-tags">พิชิต · กดขวัญ · ล้อมกำแพง</div>
+      <div class="choose-units" id="unitsHanthawaddy"></div>
+    </div>
   </div>
-  <div class="start-tagline slide-in">วีรบุรุษ วิญญาณ และเสือตำนาน... ใครจะเป็นผู้พิชิต!</div>`;
+  <div class="start-tagline slide-in">วีรบุรุษ วิญญาณ เสือตำนาน และจักรพรรดิผู้พิชิต... ใครจะเป็นผู้ครองสมรภูมิ!</div>`;
   document.getElementById("bigHuman").appendChild(buildArt("hero_human","🤴","choose-art","big"));
   document.getElementById("bigGhost").appendChild(buildArt("hero_ghost","👰","choose-art","big"));
   document.getElementById("bigChaos").appendChild(buildArt("hero_chaos","🐅","choose-art","big"));
-  [["unitsHuman",featH],["unitsGhost",featG],["unitsChaos",featC]].forEach(([elId,feat])=>{
+  document.getElementById("bigHanthawaddy").appendChild(buildArt("hero_hanthawaddy","🐘","choose-art","big"));
+  [["unitsHuman",featH],["unitsGhost",featG],["unitsChaos",featC],["unitsHanthawaddy",featHan]].forEach(([elId,feat])=>{
     const ul=document.getElementById(elId);
     feat.forEach(id=>{ const d=CARDS[id]; if(!d) return;
       const u=el("div","choose-unit"); u.innerHTML=`<span class="cu-art">${d.art}</span><span class="cu-name">${d.name}</span><span style="margin-left:auto;font-size:10px;opacity:.6">${d.cost}<img src="art/baht-coin.svg" width="12" height="12" style="vertical-align:middle;margin-left:1px"></span>`;
@@ -757,13 +1024,14 @@ function pickOne(idx){
   document.getElementById("pkHuman").onclick=()=>{ chosen.push("human"); nxt(idx); };
   document.getElementById("pkGhost").onclick=()=>{ chosen.push("ghost"); nxt(idx); };
   document.getElementById("pkChaos").onclick=()=>{ chosen.push("chaos"); nxt(idx); };
+  document.getElementById("pkHanthawaddy").onclick=()=>{ chosen.push("hanthawaddy"); nxt(idx); };
   function nxt(i){ showDeckPicker(chosen[i],i,(deck)=>{ chosenDecks[i]=deck; if(i===0) pickOne(1); else startGame(); }); } }
 
 function showDeckPicker(cls,idx,onChosen){
   const allDecks=_getAllDecks().filter(d=>d.cls===cls);
   const activeId=_getActiveDeckId(cls);
-  const heroN={human:"สมเด็จพระนเรศวรมหาราช",ghost:"แม่นากพระโขนง",chaos:"เสือมเหศวร หัวหน้าซุ้มโจร"}[cls]||cls;
-  const clsN={human:"⚔️ กองทัพอยุธยา",ghost:"👻 อาณาเขตพระโขนง",chaos:"🐅 ซุ้มเสือโจร"}[cls]||cls;
+  const heroN={human:"สมเด็จพระนเรศวรมหาราช",ghost:"แม่นากพระโขนง",chaos:"เสือมเหศวร หัวหน้าซุ้มโจร",hanthawaddy:"พระมหาอุปราชา มังกะยอชวา"}[cls]||cls;
+  const clsN={human:"⚔️ กองทัพอยุธยา",ghost:"👻 อาณาเขตพระโขนง",chaos:"🐅 ซุ้มเสือโจร",hanthawaddy:"🐘 จักรวรรดิหงสาวดี"}[cls]||cls;
   ov.classList.remove("hidden"); ov.classList.remove("startbg");
   ov.innerHTML=`<div class="dp-box slide-in">
     <div class="dp-header"><div class="dp-hero-name">${heroN}</div><div class="dp-cls-name">${clsN}</div></div>
@@ -772,6 +1040,7 @@ function showDeckPicker(cls,idx,onChosen){
     <div class="dp-footer">
       <button class="btn dp-back-btn" id="dpBack">← เปลี่ยนฝ่าย</button>
       <button class="btn dp-edit-btn" id="dpEdit">✏️ จัดทัพ</button>
+      <button class="btn dp-draft-btn" id="dpDraft">🎴 Draft</button>
     </div></div>`;
   const list=document.getElementById("dpList");
 
@@ -796,6 +1065,117 @@ function showDeckPicker(cls,idx,onChosen){
 
   document.getElementById("dpBack").onclick=()=>{ chosen.pop(); pickOne(idx); };
   document.getElementById("dpEdit").onclick=()=>{ _dbkOnClose=()=>showDeckPicker(cls,idx,onChosen); DBK.faction=cls; showDeckBuilder(); };
+  document.getElementById("dpDraft").onclick=()=>showDraft(cls,idx,onChosen);
+}
+
+/* =================== LOG HISTORY =================== */
+function showLogHistory(){
+  const m=el("div","overlay log-history-ov"); m.onclick=e=>{ if(e.target===m) m.remove(); };
+  const box=el("div","log-history-box");
+  const hdr=el("div","lh-header"); hdr.innerHTML="📜 ประวัติการต่อสู้";
+  const closeBtn=el("button","btn lh-close","✕"); closeBtn.onclick=()=>m.remove();
+  hdr.appendChild(closeBtn); box.appendChild(hdr);
+  const inner=el("div","log-history-inner");
+  let curRound=-1;
+  for(let i=LOG_HISTORY.length-1;i>=0;i--){
+    const e=LOG_HISTORY[i];
+    if(e.round!==curRound){ curRound=e.round;
+      inner.appendChild(el("div","lh-round","รอบที่ "+curRound)); }
+    inner.appendChild(el("div","lh-entry",e.msg)); }
+  if(!LOG_HISTORY.length) inner.appendChild(el("div","lh-empty","ยังไม่มีประวัติ"));
+  box.appendChild(inner); m.appendChild(box); document.body.appendChild(m); }
+
+/* =================== DRAFT MODE =================== */
+function showDraft(cls,idx,onChosen){
+  const pool=Object.entries(CARDS).filter(([,d])=>!d.token&&(d.cls===cls||d.cls==="neutral")).map(([id])=>id);
+  const draftDeck=[];
+  const PICKS=15;
+  let pickNum=0;
+  function nextPick(){
+    if(pickNum>=PICKS){ onChosen(draftDeck); return; }
+    pickNum++;
+    const shuffled=shuffle([...pool]);
+    const choices=[];
+    for(const id of shuffled){
+      if(choices.includes(id)) continue;
+      const cnt=draftDeck.filter(x=>x===id).length;
+      const maxC=CARDS[id].rarity==="legendary"?1:2;
+      if(cnt<maxC) choices.push(id);
+      if(choices.length>=3) break;
+    }
+    showDraftPick(choices,pickNum,PICKS,draftDeck,(chosen)=>{ draftDeck.push(chosen); nextPick(); });
+  }
+  nextPick();
+}
+
+function showDraftPick(choices,current,total,draftDeck,onPick){
+  ov.classList.remove("hidden"); ov.classList.remove("startbg");
+  ov.innerHTML="";
+  const modal=el("div","draft-modal");
+
+  // ── Header: title + progress dots ──
+  const hdr=el("div","draft-hdr");
+  const htop=el("div","draft-htop");
+  htop.innerHTML=`<span class="draft-label">🎴 Draft Mode</span><span class="draft-pick-num">เลือกการ์ดที่ <b>${current}</b> / ${total}</span>`;
+  hdr.appendChild(htop);
+  const dots=el("div","draft-dots");
+  for(let i=0;i<total;i++){
+    const cls=i<current-1?"draft-dot picked":i===current-1?"draft-dot current":"draft-dot";
+    dots.appendChild(el("div",cls));
+  }
+  hdr.appendChild(dots);
+  modal.appendChild(hdr);
+
+  // ── Picks row: 3 cards full-width, never wrap ──
+  const picks=el("div","draft-picks");
+  choices.forEach(id=>{
+    const def=CARDS[id];
+    const wrap=el("div","draft-pick-wrap");
+    const scaleBox=el("div","dc-scale-box");
+    const scaleInner=el("div","dc-scale-inner");
+    scaleInner.appendChild(fullCardDom(id,null));
+    scaleBox.appendChild(scaleInner);
+    wrap.appendChild(scaleBox);
+    const RNAME={common:"ธรรมดา",rare:"หายาก",epic:"มหากาพย์",legendary:"ตำนาน"};
+    const lbl=el("div","draft-pick-lbl");
+    lbl.innerHTML=`<span class="dpl-r rarity-${def.rarity||"common"}">${RNAME[def.rarity||"common"]}</span>`
+      +`<span class="dpl-c">${draftDeck.filter(x=>x===id).length}/${def.rarity==="legendary"?1:2}</span>`;
+    wrap.appendChild(lbl);
+    wrap.onclick=()=>{
+      picks.querySelectorAll(".draft-pick-wrap").forEach(w=>w.classList.add("dn-fade"));
+      wrap.classList.remove("dn-fade"); wrap.classList.add("dn-chosen");
+      setTimeout(()=>onPick(id),200);
+    };
+    picks.appendChild(wrap);
+  });
+  modal.appendChild(picks);
+
+  // ── Deck tracker footer ──
+  const footer=el("div","draft-footer");
+  // Mana curve
+  const curve=el("div","ds-curve");
+  const buckets={}; draftDeck.forEach(id=>{ const c=Math.min(CARDS[id].cost||0,7); buckets[c]=(buckets[c]||0)+1; });
+  const maxB=Math.max(...Object.values(buckets),1);
+  for(let c=0;c<=7;c++){
+    const col=el("div","ds-col"); const cnt=buckets[c]||0;
+    const bar=el("div","ds-bar"); bar.style.height=Math.round((cnt/maxB)*28)+"px";
+    col.appendChild(bar); col.appendChild(el("div","ds-clabel",c===7?"7+":String(c))); curve.appendChild(col);
+  }
+  footer.appendChild(curve);
+  // Card chips sorted by cost
+  const chipWrap=el("div","ds-chips");
+  const byCost={}; draftDeck.forEach(id=>{ const c=CARDS[id].cost||0; if(!byCost[c]) byCost[c]={}; byCost[c][id]=(byCost[c][id]||0)+1; });
+  Object.keys(byCost).sort((a,b)=>+a-+b).forEach(cost=>{
+    Object.entries(byCost[cost]).forEach(([id,cnt])=>{
+      const chip=el("div","ds-chip");
+      chip.innerHTML=`<span class="ds-cost">${cost}</span><span class="ds-cname">${CARDS[id].name}</span>${cnt>1?`<span class="ds-cnt">×${cnt}</span>`:""}`;
+      chipWrap.appendChild(chip);
+    });
+  });
+  if(!draftDeck.length) chipWrap.appendChild(el("span","ds-empty","ยังไม่มีการ์ด — เลือกการ์ดแรก!"));
+  footer.appendChild(chipWrap);
+  modal.appendChild(footer);
+  ov.appendChild(modal);
 }
 
 function showPassScreen(onReady,toName,btnText){ ov.classList.remove("hidden"); ov.classList.remove("startbg");
@@ -821,7 +1201,7 @@ function loadSavedDeck(cls){
 
 function startGame(){ ov.classList.add("hidden"); ov.classList.remove("startbg"); document.getElementById("log").innerHTML=""; uidCounter=1;
   const names=MODE==="ai"?["คุณ","AI"]:["ผู้เล่น 1","ผู้เล่น 2"];
-  G={ p:[newPlayer(chosen[0],names[0]),newPlayer(chosen[1],names[1])], turn:0, round:1, started:false, over:false, deathsThisTurn:0 };
+  G={ p:[newPlayer(chosen[0],names[0]),newPlayer(chosen[1],names[1])], turn:0, round:1, started:false, over:false, deathsThisTurn:0, mines:[] };
   G.p.forEach((p,o)=>{ p.hero.owner=o; p.deck=shuffle(chosenDecks[o]||loadSavedDeck(p.cls)); });
   drawCard(0,3); drawCard(1,4); G.p[1].hand.push({id:"coin",cost:0});
   log("⚔️ เริ่มศึก!");

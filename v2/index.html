@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>AYUTTHAYA GRAND FANTASY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== Base palette (จาก Menu 2.0) ===== */
+  :root{
+    --bg-deep:#0e0a08; --gold:#e7c14c; --gold-bright:#f7dd86; --gold-deep:#9a6b18;
+    --crimson:#c0392b; --ink:#f5ecd8; --ink-dim:rgba(245,236,216,.6);
+    --fac:#c0392b; --fac-acc:#f0c040; /* default = อยุธยา */
+    --font:'Google Sans','Noto Sans Thai Looped',system-ui,sans-serif;
+  }
+  /* ===== Faction theme sets (ใช้ได้ทั้ง slide และ screen) ===== */
+  [data-faction="ayutthaya"]  { --fac:#c0392b; --fac-acc:#f0c040; }
+  [data-faction="hanthawaddy"]{ --fac:#d4af37; --fac-acc:#7a1410; }
+  [data-faction="phrakhanong"]{ --fac:#9b6bff; --fac-acc:#2ce8d0; }
+  [data-faction="sua"]        { --fac:#6fbf45; --fac-acc:#e0902a; }
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--font);font-weight:400;line-height:1.4;background:#08060a;color:var(--ink)}
+  @media(min-width:480px){ body{display:grid;place-items:center;min-height:100vh} }
+
+  /* ===== Icon system: external SVG silhouette ย้อมสีผ่าน CSS mask ===== */
+  .svgic{display:inline-block;flex:0 0 auto;background:currentColor;
+    -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+  .ic{width:1.15em;height:1.15em;vertical-align:-.22em}
+  .i-gear  {--m:url("assets/icons/setting.svg")}
+  .i-play  {--m:url("assets/icons/play.svg")}
+  .i-battle{--m:url("assets/icons/battle.svg")}
+  .i-chev  {--m:url("assets/icons/chevron.svg")}
+  .flip{transform:scaleX(-1)}
+
+  .phone{position:relative;width:min(430px,100vw);height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg-deep)}
+  @media(min-width:480px){ .phone{height:min(900px,96vh);border-radius:30px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 9px #15110e,0 0 0 10px #2a2118} }
+
+  .screen{position:absolute;inset:0;display:none;flex-direction:column}
+  .screen.active{display:flex;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  /* ===================== MENU ===================== */
+  .hero-stage{position:absolute;inset:0 0 auto 0;height:70%;overflow:hidden;z-index:1}
+  .hero-stage img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+  .hero-stage::after{content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 70% 36% at 50% 13%,rgba(247,221,134,.18),transparent 58%),
+      linear-gradient(to bottom,rgba(14,10,8,.08) 0%,rgba(14,10,8,0) 28%,rgba(14,10,8,.5) 68%,var(--bg-deep) 100%)}
+  .hero-stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(110deg,rgba(192,57,43,.2),transparent 34%,rgba(231,193,76,.12) 68%,transparent 100%);
+    mix-blend-mode:screen;opacity:.68}
+
+  .embers{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+  .ember{position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:var(--gold-bright);
+    filter:blur(.5px);opacity:0;animation:rise linear infinite}
+  @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.85}100%{transform:translateY(-78vh) scale(1);opacity:0}}
+
+  .logo{position:absolute;top:7.4%;left:0;right:0;text-align:center;z-index:3}
+  .logo::before{content:"";position:absolute;left:50%;top:45%;width:min(330px,86%);height:96px;z-index:-1;
+    transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(8,5,4,.7),rgba(8,5,4,.28) 48%,transparent 72%)}
+  .logo img{width:min(258px,66%);opacity:.98;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.92)) drop-shadow(0 8px 18px rgba(0,0,0,.82)) drop-shadow(0 0 14px rgba(231,193,76,.24))}
+  .logo::after{content:"";display:block;width:min(160px,42%);height:2px;margin:8px auto 0;
+    background:linear-gradient(90deg,transparent,var(--crimson),var(--gold),transparent);
+    box-shadow:0 0 16px rgba(231,193,76,.4)}
+
+  /* Top-right cluster (vol + gear) */
+  .top-right{position:absolute;top:14px;right:14px;z-index:6;display:flex;gap:8px;align-items:center}
+  .icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);color:var(--ink);
+    cursor:pointer;font-family:inherit;padding:0}
+  .i-vol   {--m:url("assets/icons/volume.svg")}
+  .i-voloff{--m:url("assets/icons/volume-off.svg")}
+
+  /* Campaign state */
+  .chapter-card{position:absolute;top:14px;left:14px;z-index:6;display:flex;align-items:center;gap:10px;
+    max-width:calc(100% - 116px);padding:8px 10px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(10,7,5,.64),rgba(44,21,14,.38));
+    border:1px solid rgba(231,193,76,.24);box-shadow:0 8px 22px rgba(0,0,0,.25);backdrop-filter:blur(10px)}
+  .chapter-seal{width:32px;height:32px;border-radius:50%;background:rgba(231,193,76,.1);
+    border:1px solid rgba(231,193,76,.38);display:grid;place-items:center;
+    flex:0 0 auto;color:var(--gold)}
+  .chapter-info{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .chapter-kicker{font-size:9px;font-weight:700;color:var(--gold);letter-spacing:1.3px;text-transform:uppercase;line-height:1.1}
+  .chapter-title{font-size:12px;font-weight:700;color:var(--ink);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Story banner */
+  .story-banner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
+    background:linear-gradient(135deg,rgba(192,57,43,.15),rgba(231,193,76,.07));
+    border:1px solid rgba(231,193,76,.24);border-radius:12px;padding:10px 12px;
+    cursor:pointer;text-align:left;font-family:inherit;color:var(--ink)}
+  .story-mark{width:8px;height:34px;border-radius:999px;background:linear-gradient(var(--gold-bright),var(--crimson));
+    box-shadow:0 0 14px rgba(192,57,43,.35);animation:edot 2.4s ease infinite}
+  .story-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .story-kicker{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase}
+  .story-title{font-size:13px;font-weight:700;color:var(--ink);line-height:1.24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .story-sub{font-size:11px;font-weight:500;color:var(--ink-dim);line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .story-arr{color:var(--gold);font-size:18px;line-height:1}
+  @keyframes edot{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* Notification badge */
+  .pos-rel{position:relative}
+  .badge{position:absolute;top:-5px;right:-6px;width:17px;height:17px;border-radius:50%;
+    background:var(--crimson);font-size:9px;font-weight:700;color:#fff;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    border:1.5px solid #09070a;pointer-events:none}
+
+  /* Entrance animations */
+  @keyframes logoIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes logoPulse{
+    0%,100%{filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))}
+    50%{filter:drop-shadow(0 4px 12px rgba(0,0,0,.7)) drop-shadow(0 0 18px rgba(231,193,76,.38))}}
+  .logo img{animation:logoIn .65s ease .1s both,logoPulse 4s ease 1.5s infinite}
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  #menu .sheet{animation:sheetUp .48s cubic-bezier(.22,1,.36,1) .3s both}
+
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:11px;
+    padding:19px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;
+    background:linear-gradient(180deg,rgba(41,21,13,.54),rgba(10,7,5,.86) 46%,rgba(8,5,4,.94));
+    border-top:1px solid rgba(231,193,76,.28);box-shadow:0 -14px 44px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(14px)}
+  .sheet::before{content:"";position:absolute;left:18px;right:18px;top:7px;height:2px;border-radius:999px;
+    background:linear-gradient(90deg,transparent,rgba(231,193,76,.62),transparent)}
+  .btn{font-family:inherit;font-weight:600;font-size:16px;border:none;border-radius:14px;padding:15px;cursor:pointer;color:var(--ink);
+    min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .08s,filter .15s}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{position:relative;overflow:hidden;flex-direction:column;gap:1px;font-weight:800;font-size:20px;padding:13px 18px;color:#241500;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold) 45%,var(--gold-deep));
+    box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 26px rgba(231,193,76,.34)}
+  .btn-primary::after{content:"";position:absolute;inset:-35% -55%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.45) 50%,transparent 58%);
+    transform:translateX(-58%);animation:shimmer 5.6s ease-in-out 1.5s infinite}
+  @keyframes shimmer{0%,58%{transform:translateX(-58%)}72%,100%{transform:translateX(58%)}}
+  .btn-main{display:inline-flex;align-items:center;gap:9px;line-height:1.1}
+  .btn-sub{font-size:10px;font-weight:700;letter-spacing:1.4px;color:rgba(36,21,0,.72);line-height:1.15;text-transform:uppercase}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-ghost{
+    background:linear-gradient(to right,rgba(231,193,76,.88) 50%,transparent 50%);
+    background-size:200% 100%;background-position:right center;
+    border:1px solid rgba(231,193,76,.42);color:var(--ink);
+    transition:background-position .34s ease,color .28s ease,transform .08s}
+  .btn-ghost:hover{background-position:left center;color:#241500}
+  .btn-row{display:flex;gap:10px}.btn-row .btn{flex:1}
+  .btn-dim{
+    background:linear-gradient(to right,rgba(231,193,76,.65) 50%,transparent 50%);
+    background-size:200% 100%;background-position:right center;
+    border:1px solid rgba(231,193,76,.22);color:var(--ink-dim);
+    font-weight:500;font-size:14px;padding:12px;
+    transition:background-position .34s ease,color .28s ease,transform .08s}
+  .btn-dim:hover{background-position:left center;color:#241500}
+  .menu-copyright{font-size:8.5px;letter-spacing:1.5px;color:rgba(245,236,216,.28);text-align:center;padding-top:2px}
+  .i-deck  {--m:url("assets/icons/deck.svg")}
+  .i-gem   {--m:url("assets/icons/gem.svg")}
+  .i-heart {--m:url("assets/icons/heart.svg")}
+  @media(max-height:740px){
+    .logo{top:6.4%}.logo img{width:min(226px,58%)}
+    .sheet{gap:8px;padding-top:16px}.story-banner{padding:8px 11px}
+    .btn{min-height:48px;padding:12px}.btn-primary{padding:11px 16px}
+    .menu-copyright{display:none}
+  }
+
+  /* ===================== FACTION SELECT ===================== */
+  #faction{background:var(--bg-deep)}
+  #faction::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.26;transition:background .4s,opacity .4s;
+    background:radial-gradient(ellipse 85% 45% at 50% 22%,var(--fac),transparent 62%)}
+
+  .fs-top{position:relative;z-index:4;display:flex;align-items:center;padding:14px 14px 0}
+  .back{display:inline-flex;align-items:center;gap:5px;background:none;border:none;color:var(--ink);font-family:inherit;font-weight:500;font-size:15px;cursor:pointer}
+  .fs-heading{flex:1;margin-right:54px;text-align:center;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+  .fs-title{font-weight:700;font-size:16px;letter-spacing:3px;color:var(--ink)}
+  .fs-subtitle{margin-top:3px;font-size:9px;font-weight:700;letter-spacing:1.6px;color:var(--gold);text-transform:uppercase}
+  .dots{display:flex;gap:7px;justify-content:center;padding:12px 0 4px;z-index:4}
+  .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:.3s;cursor:pointer;border:none;padding:0}
+  .dot.on{background:var(--fac);width:24px;border-radius:4px}
+
+  .carousel{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;z-index:1}
+  .carousel::-webkit-scrollbar{display:none}
+  .slide{flex:0 0 100%;scroll-snap-align:center;position:relative;display:flex;flex-direction:column}
+  .slide-hero{flex:1;overflow:hidden;position:relative}
+  .slide-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 16%}
+  .slide-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 16%,rgba(8,5,5,.5) 48%,rgba(8,5,5,.93) 80%,#0e0a08 100%)}
+
+  .slide-info{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 22px 28px}
+  .fac-name{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:1px;color:var(--fac);text-shadow:0 1px 4px rgba(0,0,0,.8);margin-bottom:9px}
+  .fac-emblem{width:26px;height:26px;flex:0 0 auto;background:var(--fac);
+    -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+  .e-ayutthaya  {--m:url("assets/icons/emblem-ayutthaya.svg")}
+  .e-hanthawaddy{--m:url("assets/icons/emblem-hanthawaddy.svg")}
+  .e-phrakhanong{--m:url("assets/icons/emblem-phrakhanong.svg")}
+  .e-sua        {--m:url("assets/icons/emblem-sua.svg")}
+  .hero-name{font-weight:700;font-size:32px;line-height:1.15;color:var(--ink);text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  .epithet{font-weight:500;font-size:15px;color:var(--ink-dim);margin:4px 0 10px}
+  .duel-meta{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+  .duel-chip{min-height:25px;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:9px;
+    background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.14);font-size:10px;font-weight:800;color:var(--ink)}
+  .duel-chip b{color:var(--fac);font-weight:800}
+  .power-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;
+    padding:8px 10px;border-radius:11px;background:linear-gradient(135deg,rgba(231,193,76,.1),rgba(0,0,0,.34));
+    border:1px solid rgba(231,193,76,.18)}
+  .power-label{font-size:9px;font-weight:800;letter-spacing:1.4px;color:var(--gold);text-transform:uppercase;white-space:nowrap}
+  .power-name{font-size:12px;font-weight:800;color:var(--ink);text-align:right}
+  .unit-strip{display:flex;gap:7px;margin:0 0 12px}
+  .unit-thumb{width:36px;height:36px;border-radius:9px;overflow:hidden;border:1px solid rgba(231,193,76,.28);
+    background:#0e0a08;box-shadow:0 3px 9px rgba(0,0,0,.45)}
+  .unit-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 16%}
+  .bio{font-weight:400;font-size:13px;line-height:1.58;color:var(--ink-dim);margin-bottom:14px;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .quote{font-weight:500;font-size:16px;font-style:italic;line-height:1.55;color:var(--ink);border-left:3px solid var(--fac);padding:3px 0 3px 14px}
+
+  .arrow{position:absolute;top:40%;z-index:5;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:17px;cursor:pointer}
+  .arrow.prev{left:8px}.arrow.next{right:8px}
+
+  .fs-cta{margin:8px 18px calc(16px + env(safe-area-inset-bottom));z-index:4;padding:17px;border:none;border-radius:15px;
+    font-family:inherit;font-weight:700;font-size:18px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer;transition:.35s;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    background:linear-gradient(135deg,var(--fac),var(--fac-acc));box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 24px -6px var(--fac)}
+  .fs-cta:active{transform:scale(.98)}
+
+  @media (prefers-reduced-motion:reduce){
+    .ember,.screen,.logo img,#menu .sheet,.story-mark,.btn-primary::after{animation:none!important}
+    #faction::before,.dot,.fs-cta,.btn-ghost,.btn-dim{transition:none!important}
+    .carousel{scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ============ MENU ============ -->
+  <section id="menu" class="screen active">
+    <audio id="bgm" src="assets/audio/menu-theme.mp3" loop preload="auto"></audio>
+    <div class="hero-stage"><img src="assets/backgrounds/menu-background.png" alt=""></div>
+    <div class="embers" id="embers"></div>
+
+    <!-- Campaign state top-left -->
+    <div class="chapter-card">
+      <div class="chapter-seal">
+        <span class="svgic" style="width:16px;height:16px;--m:url('assets/icons/emblem-ayutthaya.svg')"></span>
+      </div>
+      <div class="chapter-info">
+        <span class="chapter-kicker">Campaign</span>
+        <span class="chapter-title">ออกญาเดชา · คืนหักหลัง</span>
+      </div>
+    </div>
+
+    <!-- Vol + Gear top-right -->
+    <div class="top-right">
+      <button class="icon-btn" id="volBtn" aria-label="เสียง">
+        <span class="svgic ic i-vol" id="volIcon"></span>
+      </button>
+      <button class="icon-btn" data-go="ตั้งค่า" aria-label="ตั้งค่า">
+        <span class="svgic ic i-gear"></span>
+      </button>
+    </div>
+
+    <div class="logo"><img src="assets/branding/agf-logo.png" alt="AYUTTHAYA GRAND FANTASY"></div>
+
+    <div class="sheet">
+      <button class="story-banner" data-go="intel">
+        <span class="story-mark"></span>
+        <span class="story-copy">
+          <span class="story-kicker">ข่าวกรองล่าสุด</span>
+          <span class="story-title">ศิลานิลกาฬเริ่มตื่นใต้ค่ายหลวง</span>
+          <span class="story-sub">อุรคินทร์ปิดประตูเมืองแล้ว</span>
+        </span>
+        <span class="story-arr">›</span>
+      </button>
+      <button class="btn btn-primary" data-go="campaign">
+        <span class="btn-main"><span class="svgic ic i-play"></span>แคมเปญ</span>
+        <span class="btn-sub">บทที่ 1 · ค่ายแตก</span>
+      </button>
+      <button class="btn btn-ghost" data-go="faction"><span class="svgic ic i-battle"></span>ประลอง</button>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-go="จัดทัพ"><span class="svgic ic i-deck"></span>จัดทัพ</button>
+        <button class="btn btn-ghost pos-rel" data-go="คลังการ์ด"><span class="svgic ic i-gem"></span>คลังการ์ด<span class="badge">3</span></button>
+      </div>
+      <button class="btn btn-dim" data-go="วิธีเล่น"><span class="svgic ic i-heart"></span>วิธีเล่น</button>
+      <p class="menu-copyright">© AYUTTHAYA GRAND FANTASY — ALL RIGHTS RESERVED · v0.1 DEV</p>
+    </div>
+  </section>
+
+  <!-- ============ FACTION SELECT ============ -->
+  <section id="faction" class="screen" data-faction="ayutthaya">
+    <div class="fs-top">
+      <button class="back"><span class="svgic ic i-chev flip"></span>กลับ</button>
+      <span class="fs-heading">
+        <span class="fs-title">ประลอง</span>
+        <span class="fs-subtitle">เลือกผู้นำ</span>
+      </span>
+    </div>
+    <div class="dots" id="dots"></div>
+
+    <button class="arrow prev" aria-label="ก่อนหน้า"><span class="svgic ic i-chev flip"></span></button>
+    <button class="arrow next" aria-label="ถัดไป"><span class="svgic ic i-chev"></span></button>
+
+    <div class="carousel" id="carousel">
+      <article class="slide" data-faction="ayutthaya">
+        <div class="slide-hero"><img src="assets/art/decha.png" alt="เดชา"></div>
+        <div class="slide-info">
+          <div class="fac-name"><span class="svgic fac-emblem e-ayutthaya"></span>กองทัพอยุธยา</div>
+          <div class="hero-name">เดชา</div>
+          <div class="epithet">"สิงห์ดำแห่งอยุธยา"</div>
+          <div class="duel-meta">
+            <span class="duel-chip"><b>★★☆</b> มือใหม่</span>
+            <span class="duel-chip">ตั้งรับ · ยันต์เกราะ</span>
+          </div>
+          <div class="power-preview"><span class="power-label">พลังผู้นำ</span><span class="power-name">ธงไม่มีวันล้ม</span></div>
+          <div class="unit-strip">
+            <span class="unit-thumb"><img src="assets/art/conscript.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/decha.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/razadarit.png" alt=""></span>
+          </div>
+          <p class="bio">ลูกชาวบ้านลุ่มเจ้าพระยา ไต่จากพลทหารด้วยฝีมือล้วนจนเป็นแม่ทัพใหญ่ ผู้ชนะศึกศิลานิลกาฬให้แผ่นดิน — ก่อนถูกราชสำนักที่ตนภักดีหักหลังในคืนเดียว</p>
+          <p class="quote">"เกียรติ คือสิ่งเดียวที่พวกมันพรากจากข้าไม่ได้"</p>
+        </div>
+      </article>
+
+      <article class="slide" data-faction="hanthawaddy">
+        <div class="slide-hero"><img src="assets/art/bayinnaung.png" alt="บุเรงนอง"></div>
+        <div class="slide-info">
+          <div class="fac-name"><span class="svgic fac-emblem e-hanthawaddy"></span>จักรวรรดิหงสาวดี</div>
+          <div class="hero-name">บุเรงนอง</div>
+          <div class="epithet">"ผู้ชนะสิบทิศ"</div>
+          <div class="duel-meta">
+            <span class="duel-chip"><b>★★☆</b> รุกหนัก</span>
+            <span class="duel-chip">ล้อมกำแพง · กวาดต้อน</span>
+          </div>
+          <div class="power-preview"><span class="power-label">พลังผู้นำ</span><span class="power-name">กวาดต้อน</span></div>
+          <div class="unit-strip">
+            <span class="unit-thumb"><img src="assets/art/bayinnaung.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/razadarit.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/conscript.png" alt=""></span>
+          </div>
+          <p class="bio">จักรพรรดิผู้ไม่เคยพ่ายศึก กรีฑาทัพข้ามสุวรรณภูมิเพื่อชิงหัวใจเทพนาค หวังหล่อหลอมจักรวรรดิอมตะที่ทุกดินแดนสยบใต้กฎเดียว</p>
+          <p class="quote">"สันติภาพมีได้ทางเดียว — เมื่อทุกสิ่งคุกเข่าให้ข้า"</p>
+        </div>
+      </article>
+
+      <article class="slide" data-faction="phrakhanong">
+        <div class="slide-hero"><img src="assets/art/nilapathum.png" alt="นิลปทุม"></div>
+        <div class="slide-info">
+          <div class="fac-name"><span class="svgic fac-emblem e-phrakhanong"></span>อาณาเขตพระโขนง</div>
+          <div class="hero-name">เจ้าแม่นิลปทุม</div>
+          <div class="epithet">"นางพญาแห่งวิญญาณ"</div>
+          <div class="duel-meta">
+            <span class="duel-chip"><b>★★★</b> พลิกแพลง</span>
+            <span class="duel-chip">วิญญาณ · ขวัญผวา</span>
+          </div>
+          <div class="power-preview"><span class="power-label">พลังผู้นำ</span><span class="power-name">เรียกอาฆาต</span></div>
+          <div class="unit-strip">
+            <span class="unit-thumb"><img src="assets/art/nilapathum.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/krasue.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/terrorspell.png" alt=""></span>
+          </div>
+          <p class="bio">ร่างทรงผู้ถูกความโศกของเทพนาคที่กำลังตายเข้าสิง นางยืนคร่อมโลกเป็นและตาย บัญชาดวงวิญญาณ และเฝ้าสุสานนาคจากผู้รุกราน</p>
+          <p class="quote">"เจ้าขุดหัวใจเทพขึ้นมา... แล้วยังหวังจะหลับลงหรือ?"</p>
+        </div>
+      </article>
+
+      <article class="slide" data-faction="sua">
+        <div class="slide-hero"><img src="assets/art/sueakong.png" alt="เสือคง"></div>
+        <div class="slide-info">
+          <div class="fac-name"><span class="svgic fac-emblem e-sua"></span>ซุ้มเสือโจร</div>
+          <div class="hero-name">เสือคง</div>
+          <div class="epithet">"พยัคฆ์นอกกฎ"</div>
+          <div class="duel-meta">
+            <span class="duel-chip"><b>★★★</b> เสี่ยงสูง</span>
+            <span class="duel-chip">ขโมย · ลอบสังหาร</span>
+          </div>
+          <div class="power-preview"><span class="power-label">พลังผู้นำ</span><span class="power-name">ซื้อตัว</span></div>
+          <div class="unit-strip">
+            <span class="unit-thumb"><img src="assets/art/sueakong.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/decha.png" alt=""></span>
+            <span class="unit-thumb"><img src="assets/art/krasue.png" alt=""></span>
+          </div>
+          <p class="bio">อดีตทหารที่ราชสำนักทิ้งขว้าง หนีเข้าป่าตั้งซุ้มโจร คงกระพันด้วยสักยันต์ทั้งตัว ลักลอบค้าเศษแร่และเล่นกับทุกฝ่ายเพื่อความอยู่รอดของพวกพ้อง</p>
+          <p class="quote">"กฎบ้านเมืองไม่เคยปกป้องข้า ข้าจึงเขียนกฎของข้าเอง"</p>
+        </div>
+      </article>
+    </div>
+
+    <button class="fs-cta" data-go="battle"><span class="svgic ic i-battle"></span>ลงสนาม</button>
+  </section>
+
+</div>
+
+<script>
+  // ---- screen nav ----
+  const show = id => document.querySelectorAll('.screen')
+    .forEach(s => s.classList.toggle('active', s.id === id));
+  const demoCopy = {
+    campaign: 'บทที่ 1: ค่ายแตก — เส้นเรื่องแคมเปญยังอยู่ระหว่างขึ้นฉาก',
+    intel: 'ข่าวกรอง: ศิลานิลกาฬเริ่มตื่น และอุรคินทร์ปิดประตูเมืองแล้ว'
+  };
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+    const t = b.dataset.go;
+    if (t === 'faction') {
+      show('faction');
+      history.replaceState(null, '', '#faction');
+    }
+    else if (t === 'battle') location.href = 'battle.html?faction=' + encodeURIComponent(fs.dataset.faction);
+    else alert(demoCopy[t] || (t + ' — ยังไม่เปิดในต้นแบบนี้'));
+  });
+  document.querySelector('.back').onclick = () => {
+    show('menu');
+    history.replaceState(null, '', location.pathname);
+  };
+
+  // ---- BGM ----
+  const bgm = document.getElementById('bgm');
+  const volIc = document.getElementById('volIcon');
+  let muted = false;
+  document.addEventListener('pointerdown', () => bgm.play().catch(()=>{}), {once:true});
+  document.getElementById('volBtn').onclick = e => {
+    e.stopPropagation();
+    muted = !muted; bgm.muted = muted;
+    volIc.className = 'svgic ic ' + (muted ? 'i-voloff' : 'i-vol');
+    bgm.play().catch(()=>{});
+  };
+
+  // ---- embers (menu ambient) ----
+  const eb = document.getElementById('embers');
+  for (let i = 0; i < 7; i++) {
+    const e = document.createElement('span'); e.className = 'ember';
+    e.style.left = Math.random()*100 + '%';
+    e.style.animationDuration = (6 + Math.random()*6) + 's';
+    e.style.animationDelay = (-Math.random()*8) + 's';
+    eb.appendChild(e);
+  }
+
+  // ---- faction carousel: theme + dots sync (native scroll-snap) ----
+  const fs = document.getElementById('faction');
+  const car = document.getElementById('carousel');
+  const slides = [...car.querySelectorAll('.slide')];
+  const dotsWrap = document.getElementById('dots');
+  slides.forEach((s, i) => {
+    const d = document.createElement('button'); d.className = 'dot';
+    d.onclick = () => slides[i].scrollIntoView({behavior:'smooth', inline:'center'});
+    dotsWrap.appendChild(d);
+  });
+  const dots = [...dotsWrap.children];
+  const setActive = i => {
+    fs.dataset.faction = slides[i].dataset.faction;
+    dots.forEach((d, j) => d.classList.toggle('on', j === i));
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) setActive(slides.indexOf(e.target));
+  }), {root: car, threshold: 0.6});
+  slides.forEach(s => io.observe(s));
+  setActive(0);
+  if (location.hash === '#faction') show('faction');
+
+  // ---- arrows ----
+  const step = d => {
+    const cur = dots.findIndex(x => x.classList.contains('on'));
+    const n = Math.max(0, Math.min(slides.length - 1, (cur < 0 ? 0 : cur) + d));
+    slides[n].scrollIntoView({behavior:'smooth', inline:'center'});
+  };
+  document.querySelector('.arrow.prev').onclick = () => step(-1);
+  document.querySelector('.arrow.next').onclick = () => step(1);
+
+  // sanity check (ponytail: one runnable check)
+  console.assert(slides.length === 4 && dots.length === 4, 'ต้องมี 4 ฝ่าย/4 dots');
+</script>
+</body>
+</html>

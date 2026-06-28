@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Anatomy — AGF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#e7c14c;--gold-bright:#f7dd86;--gold-deep:#9a6b18;--ink:#f5ecd8;--ink-dim:rgba(245,236,216,.62);
+    --font:'Google Sans','Noto Sans Thai Looped',system-ui,sans-serif;
+    --fac:#c0392b;--fac2:#f0c040;--frame:#4b1713;--frame2:#d9a83c;--frame-dark:#170806;
+  }
+  [data-faction="ayutthaya"]  {--fac:#c0392b;--fac2:#f0c040;--frame:#4b1713;--frame2:#d9a83c;--frame-dark:#170806}
+  [data-faction="hanthawaddy"]{--fac:#d4af37;--fac2:#7a1410;--frame:#5b3511;--frame2:#f1d06a;--frame-dark:#1a0d05}
+  [data-faction="phrakhanong"]{--fac:#9b6bff;--fac2:#2ce8d0;--frame:#2b184a;--frame2:#8ae7dd;--frame-dark:#070512}
+  [data-faction="sua"]        {--fac:#6fbf45;--fac2:#e0902a;--frame:#1f3515;--frame2:#d89032;--frame-dark:#071006}
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:radial-gradient(ellipse at 50% 0,#161015,#08060a 70%);color:var(--ink);
+    min-height:100vh;padding:30px 16px 60px}
+  h1{font-weight:700;font-size:22px;text-align:center;letter-spacing:1px}
+  .sub{text-align:center;color:var(--ink-dim);font-size:13px;margin:6px 0 28px}
+  .gallery{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;align-items:flex-start}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:9px}
+  .caption{font-size:12px;color:var(--ink-dim);text-align:center}
+
+  /* ===================== CARD ===================== */
+  .card{position:relative;width:236px;aspect-ratio:5/7;border-radius:24px;overflow:hidden;
+    border:0;background:
+      radial-gradient(circle at 50% 12%,rgba(255,255,255,.16),transparent 21%),
+      linear-gradient(135deg,var(--frame2),var(--frame) 28%,var(--frame-dark) 50%,var(--frame) 72%,var(--frame2));
+    box-shadow:0 16px 34px rgba(0,0,0,.66);
+    cursor:pointer;transition:transform .12s}
+  .card::before{content:"";position:absolute;inset:9px;z-index:1;border-radius:20px;
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.16),transparent 18%,rgba(0,0,0,.35) 50%,transparent 72%,rgba(255,255,255,.12)),
+      linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.35));
+    border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(0,0,0,.38),inset 0 0 28px rgba(0,0,0,.72);
+    pointer-events:none}
+  .card::after{content:"";position:absolute;inset:16px 14px 92px;z-index:2;border-radius:48% 48% 14px 14px / 30% 30% 14px 14px;
+    border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 22px rgba(0,0,0,.72),0 0 0 3px rgba(0,0,0,.42);
+    pointer-events:none}
+  .card:hover{transform:translateY(-6px) scale(1.03)}
+  .card[data-tier="legend"]{box-shadow:0 18px 36px rgba(0,0,0,.7),0 0 0 2px rgba(231,193,76,.32)}
+  .r-common,.r-rare,.r-epic,.r-legendary{--unused-rarity:0}
+
+  .card-art{position:absolute;inset:17px 15px 94px;width:calc(100% - 30px);height:calc(100% - 111px);
+    object-fit:cover;border-radius:48% 48% 14px 14px / 30% 30% 14px 14px;z-index:0}
+  .card-grad{position:absolute;left:13px;right:13px;bottom:13px;height:46%;z-index:2;border-radius:0 0 17px 17px;
+    background:linear-gradient(to top,rgba(6,4,4,.98) 0%,rgba(6,4,4,.9) 42%,rgba(6,4,4,.48) 70%,transparent)}
+
+  /* stat gems: circle + SVG icon in background */
+  .gem{position:absolute;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;z-index:5;
+    font-weight:800;font-size:18px;color:#fff;border:2px solid rgba(255,255,255,.86);
+    box-shadow:0 3px 10px rgba(0,0,0,.72),inset 0 0 0 2px rgba(0,0,0,.28);overflow:hidden}
+  /* SVG icon behind the number */
+  .gem::before{content:"";position:absolute;inset:0;
+    background:#fff;opacity:.22;
+    -webkit-mask:var(--gem-icon) center/58% no-repeat;mask:var(--gem-icon) center/58% no-repeat}
+  .gem-num{position:relative;z-index:1} /* number sits above ::before */
+  .cost{top:7px;left:7px;background:radial-gradient(circle at 38% 30%,#fff3a8,#b98218 68%,#5b3104);color:#241500}
+  .atk {bottom:10px;left:10px;background:radial-gradient(circle at 38% 30%,#f27a62,#9d241b 68%,#3d0905);--gem-icon:url("assets/icons/sword.svg")}
+  .hp  {bottom:10px;right:10px;background:radial-gradient(circle at 38% 30%,#68d99f,#26744f 68%,#07351f);--gem-icon:url("assets/icons/heart.svg")}
+
+  /* faction badge (top-right) */
+  .fac-badge{position:absolute;top:10px;right:10px;z-index:5;width:35px;height:35px;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.14),rgba(0,0,0,.72));
+    border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;box-shadow:0 2px 9px rgba(0,0,0,.65)}
+  .em{width:21px;height:21px;background:var(--fac);
+    -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+  .e-ayutthaya  {--m:url("assets/icons/emblem-ayutthaya.svg")}
+  .e-hanthawaddy{--m:url("assets/icons/emblem-hanthawaddy.svg")}
+  .e-phrakhanong{--m:url("assets/icons/emblem-phrakhanong.svg")}
+  .e-sua        {--m:url("assets/icons/emblem-sua.svg")}
+
+  .legend-mark{position:absolute;top:15px;left:50%;transform:translateX(-50%);z-index:5;
+    display:none;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+    font-size:9px;font-weight:800;letter-spacing:2px;white-space:nowrap;text-transform:uppercase;
+    color:#2a1700;background:linear-gradient(180deg,#fff0a8,#d39b23 58%,#7a4510);
+    border:1px solid rgba(255,255,255,.42);box-shadow:0 2px 8px rgba(0,0,0,.58)}
+  .legend-mark::before,.legend-mark::after{content:"";width:5px;height:5px;background:#2a1700;transform:rotate(45deg);opacity:.7}
+  .card[data-tier="legend"] .legend-mark{display:inline-flex}
+
+  /* name plate — centered, above stat row */
+  .name-plate{position:absolute;left:25px;right:25px;bottom:51px;z-index:4;text-align:center}
+  .card-name{display:inline-block;min-width:72%;max-width:100%;padding:5px 10px;border-radius:999px;
+    background:linear-gradient(180deg,var(--frame2),var(--frame) 52%,var(--frame-dark));
+    border:1px solid rgba(255,255,255,.28);box-shadow:0 2px 8px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);
+    font-weight:800;font-size:16px;line-height:1.12;color:var(--ink);text-shadow:0 1px 5px #000}
+
+  /* effect box below name */
+  .effect-box{margin-top:7px;min-height:42px;background:linear-gradient(180deg,rgba(245,236,216,.16),rgba(0,0,0,.56));
+    border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:6px 9px;
+    font-size:10px;line-height:1.35;color:var(--ink-dim);text-align:center;box-shadow:inset 0 0 12px rgba(0,0,0,.42)}
+  .effect-box b{color:var(--gold);font-weight:700}
+
+  /* spell variant */
+  .card[data-type="spell"] .atk,
+  .card[data-type="tactic"] .atk,
+  .card[data-type="equip"] .atk,
+  .card[data-type="spell"] .hp,
+  .card[data-type="tactic"] .hp,
+  .card[data-type="equip"] .hp{display:none}
+  .spell-tag{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);z-index:5;
+    font-weight:700;font-size:11px;letter-spacing:3px;color:var(--ink);
+    background:linear-gradient(180deg,var(--frame2),var(--frame-dark));
+    border:1px solid rgba(255,255,255,.22);border-radius:11px;padding:3px 16px;white-space:nowrap}
+  .card[data-type="spell"] .name-plate,
+  .card[data-type="tactic"] .name-plate,
+  .card[data-type="equip"] .name-plate{bottom:51px}
+</style>
+</head>
+<body>
+  <h1>AGF Card Gallery — เดชา vs บุเรงนอง</h1>
+  <p class="sub">ฝ่ายละ 15 ใบ · เฟรมเปลี่ยนตามฝ่าย · แบ่งเป็นการ์ดทั่วไปและตำนาน Named Character</p>
+
+  <div class="gallery"></div>
+<script>
+"use strict";
+const FACEM={ayutthaya:'e-ayutthaya',hanthawaddy:'e-hanthawaddy'};
+const CARDS=[
+  {id:'ayutthaya_conscript',name:'พลทหารเกณฑ์',cost:1,type:'unit',atk:1,hp:3,fac:'ayutthaya',effect:'<b>พิทักษ์</b> — บังคับศัตรูเลนข้างเคียงต้องตีหน่วยนี้ก่อน'},
+  {id:'wat_chai_archer',name:'นักธนูวัดไชย',cost:2,type:'unit',atk:2,hp:2,fac:'ayutthaya',effect:'<b>โจมตีไกล</b> — เลือกตีทัพหลังข้ามทัพหน้าได้'},
+  {id:'yantra_shield_guard',name:'ทหารยันต์เกราะ',cost:2,type:'unit',atk:1,hp:4,fac:'ayutthaya',effect:'<b>พิทักษ์</b> — แนวตั้งรับราคาถูก พลังชีวิตสูง'},
+  {id:'royal_courier',name:'ม้าเร็วราชสาส์น',cost:3,type:'unit',atk:3,hp:2,fac:'ayutthaya',effect:'<b>สายฟ้าแลบ</b> — ลงสนามโจมตีได้ทันที'},
+  {id:'nilakan_cannon',name:'ปืนใหญ่ศิลานิล',cost:4,type:'unit',atk:4,hp:3,fac:'ayutthaya',effect:'<b>โจมตีไกล</b> — ยิงทัพหลังหรือผู้บัญชาการเมื่อเลนว่าง'},
+  {id:'war_elephant',name:'ช้างศึกประจัญ',cost:5,type:'unit',atk:4,hp:6,fac:'ayutthaya',effect:'<b>พิทักษ์</b> — กำแพงแนวหน้าพลังชีวิตสูง'},
+  {id:'okgya_decha',name:'ออกญาเดชา',cost:5,type:'unit',atk:4,hp:7,fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — พิทักษ์และยืนสนามได้นาน'},
+  {id:'khun_han',name:'ขุนหาญ',cost:4,type:'unit',atk:4,hp:4,fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — ลงสนามโจมตีได้ทันทีและคุ้มกันแนวรบ'},
+  {id:'yamada_dualblade',name:'ยามาดะดาบคู่',cost:4,type:'unit',atk:5,hp:3,fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — จู่โจมเร็วและตีโอบเลนข้าง'},
+  {id:'unfallen_banner',name:'ธงไม่มีวันล้ม',cost:2,type:'equip',fac:'ayutthaya',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +1/+2'},
+  {id:'kongkraphan_amulet',name:'ยันต์คงกระพัน',cost:3,type:'equip',fac:'ayutthaya',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +0/+4'},
+  {id:'call_to_arms',name:'ระดมพล',cost:2,type:'tactic',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — จั่ว 1 และเรียกพลทหารเกณฑ์ลงช่องว่าง'},
+  {id:'cannon_barrage',name:'ยิงปืนใหญ่',cost:3,type:'tactic',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — สร้าง 2 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  {id:'bamboo_palisade',name:'ค่ายไม้ไผ่',cost:2,type:'tactic',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — เรียกทหารยันต์เกราะลงช่องว่าง'},
+  {id:'tactical_retreat',name:'ถอยยุทธวิธี',cost:1,type:'tactic',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — ฟื้นผู้บัญชาการ 3 และจั่ว 1'},
+  {id:'mon_pikeman',name:'พลหอกมอญ',cost:1,type:'unit',atk:2,hp:2,fac:'hanthawaddy',effect:'ทหารราคาถูก โจมตีสูงกว่าแนวเกณฑ์ทั่วไป'},
+  {id:'dread_enforcer',name:'หน่วยกดขวัญ',cost:2,type:'unit',atk:2,hp:3,fac:'hanthawaddy',effect:'แรงกดดันแนวหน้า ใช้เปิดทางก่อนล้อม'},
+  {id:'hongsawadi_shieldwall',name:'โล่หงสาวดี',cost:2,type:'unit',atk:1,hp:4,fac:'hanthawaddy',effect:'<b>พิทักษ์</b> — กำแพงโล่สำหรับถ่วงเวลา'},
+  {id:'toungoo_cavalry',name:'ม้าศึกตองอู',cost:3,type:'unit',atk:4,hp:2,fac:'hanthawaddy',effect:'<b>สายฟ้าแลบ</b> — เปิดเกมรุกทันที'},
+  {id:'pressed_crossbow',name:'หน้าไม้กวาดต้อน',cost:3,type:'unit',atk:3,hp:2,fac:'hanthawaddy',effect:'<b>โจมตีไกล</b> — ยิงข้ามแนวหน้าได้'},
+  {id:'ngahsinbyu_elephant',name:'งาสินบยู',cost:5,type:'unit',atk:5,hp:5,fac:'hanthawaddy',effect:'<b>พิทักษ์</b> — ช้างศึกขาวแห่งจักรวรรดิ'},
+  {id:'bayinnaung',name:'บุเรงนอง',cost:5,type:'unit',atk:5,hp:5,fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — ลงสนามโจมตีได้ทันที'},
+  {id:'razadarit',name:'ราชาธิราช',cost:6,type:'unit',atk:6,hp:5,fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — จู่โจมเร็วและตีโอบเลนข้าง'},
+  {id:'tabinshwehti',name:'ตะเบ็งชเวตี้',cost:4,type:'unit',atk:4,hp:4,fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — พิทักษ์และยืนคุมแนวรบ'},
+  {id:'forced_conscription',name:'เกณฑ์เชลย',cost:2,type:'tactic',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — เรียกพลหอกมอญลงช่องว่างและจั่ว 1'},
+  {id:'encirclement_siege',name:'ล้อมค่าย',cost:3,type:'tactic',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — สร้าง 2 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  {id:'war_gong',name:'กลองศึกหงส์',cost:2,type:'equip',fac:'hanthawaddy',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +2/+0'},
+  {id:'iron_submission',name:'สนธิสัญญาเหล็ก',cost:3,type:'equip',fac:'hanthawaddy',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +1/+3'},
+  {id:'execution_order',name:'คำสั่งประหาร',cost:4,type:'tactic',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — สร้าง 3 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  {id:'immortal_empire',name:'จักรวรรดิอมตะ',cost:5,type:'tactic',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — ฟื้นผู้บัญชาการ 4 และจั่ว 2'}
+];
+const typeLabel=c=>c.type==='unit'?'ยูนิต':c.type==='tactic'?'ยุทธวิธี':'ยุทโธปกรณ์';
+const artPath=c=>`assets/cards/${c.fac}/${c.id}.png`;
+function renderCard(c){
+  const stats=c.type==='unit'
+    ? `<span class="gem atk"><span class="gem-num">${c.atk}</span></span><span class="gem hp"><span class="gem-num">${c.hp}</span></span>`
+    : `<span class="spell-tag">${typeLabel(c)}</span>`;
+  return `<div class="cell">
+    <div class="card r-common" data-faction="${c.fac}" data-type="${c.type}" data-tier="${c.named?'legend':'normal'}">
+      <img class="card-art" src="${artPath(c)}" alt="">
+      <div class="card-grad"></div>
+      <span class="gem cost"><span class="gem-num">${c.cost}</span></span>
+      <span class="fac-badge"><span class="em ${FACEM[c.fac]}"></span></span>
+      <span class="legend-mark">ตำนาน</span>
+      <div class="name-plate">
+        <div class="card-name">${c.name}</div>
+        <div class="effect-box">${c.effect}</div>
+      </div>${stats}
+    </div>
+    <div class="caption">${c.fac==='ayutthaya'?'เดชา / อยุธยา':'บุเรงนอง / หงสาวดี'} · ${c.named?'ตำนาน':'ทั่วไป'} · ${typeLabel(c)}</div>
+  </div>`;
+}
+document.querySelector('.gallery').innerHTML=CARDS.map(renderCard).join('');
+</script>
+</body>
+</html>

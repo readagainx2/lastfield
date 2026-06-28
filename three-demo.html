@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Last Field — Three.js 3D Card Demo (Level 3 จำลอง)</title>
+<style>
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; overflow:hidden; background:#05040c; font-family:'Kanit',system-ui,sans-serif; color:#fff; }
+  #c{ display:block; width:100%; height:100%; }
+  .hud{ position:fixed; left:18px; top:16px; z-index:10; pointer-events:none; max-width:340px; }
+  .hud h1{ font-size:18px; font-weight:900; letter-spacing:.5px; text-shadow:0 2px 8px #000; }
+  .hud p{ font-size:12.5px; opacity:.82; margin-top:6px; line-height:1.55; text-shadow:0 1px 4px #000; }
+  .badge{ display:inline-block; margin-top:8px; font-size:11px; font-weight:800; color:#0a0a12;
+    background:linear-gradient(135deg,#ffe79a,#d29a1e); padding:3px 10px; border-radius:20px; }
+  .pick{ position:fixed; left:18px; bottom:16px; z-index:10; display:flex; gap:8px; }
+  .pick button{ font-family:inherit; font-weight:800; font-size:12px; color:#fff; cursor:pointer;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:7px 12px;
+    backdrop-filter:blur(6px); transition:.15s; }
+  .pick button:hover{ background:rgba(255,255,255,.18); border-color:#fff; }
+  .hint{ position:fixed; right:18px; bottom:16px; z-index:10; font-size:12px; opacity:.6; text-shadow:0 1px 4px #000; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <h1>🧊 Three.js — 3D Card Demo</h1>
+  <p>นี่คือ <b>3D จริง (WebGL)</b> ไม่ใช่ CSS — การ์ดมีความหนา, เม็ดมานา/พลัง/เลือดเป็นวัตถุลอยพ้นหน้าการ์ด, กรอบทองสะท้อนแสงเคลื่อนที่จริง</p>
+  <span class="badge">เลื่อนเมาส์เพื่อหมุน · การ์ดลอยไหวเอง</span>
+</div>
+<div class="pick">
+  <button data-art="krasue">กระสือ</button>
+  <button data-art="yommaraj">พระยายมราช</button>
+  <button data-art="warelephant">ช้างศึก</button>
+</div>
+<div class="hint">นี่คือเดโมแยก — เกมจริงยังไม่เปลี่ยน</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x07060f, 0.06);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(0, 0.4, 7.2);
+
+// ---------- พื้นหลังไล่เฉด (gradient skydome) ----------
+{
+  const g = new THREE.SphereGeometry(40, 32, 16);
+  const m = new THREE.ShaderMaterial({ side:THREE.BackSide, uniforms:{
+      top:{value:new THREE.Color(0x2a1450)}, bot:{value:new THREE.Color(0x05040c)} },
+    vertexShader:`varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec3 p; uniform vec3 top; uniform vec3 bot;
+      void main(){ float t=clamp(p.y/40.0*0.5+0.5,0.0,1.0); gl_FragColor=vec4(mix(bot,top,t),1.0);}` });
+  scene.add(new THREE.Mesh(g,m));
+}
+
+// ---------- โต๊ะ/สนามรบ (เอียงรับแสง) ----------
+const loader = new THREE.TextureLoader();
+{
+  const groundTex = loader.load('art/battlefield_field.png', t=>{ t.colorSpace=THREE.SRGBColorSpace; });
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(26, 16),
+    new THREE.MeshStandardMaterial({ map:groundTex, color:0x8a8aa0, roughness:.95, metalness:.0 }));
+  ground.rotation.x = -Math.PI/2 + 0.16;
+  ground.position.set(0, -2.6, -1);
+  scene.add(ground);
+}
+
+// ---------- แสง ----------
+scene.add(new THREE.AmbientLight(0x6a6a9a, 0.9));
+const key = new THREE.DirectionalLight(0xfff0d0, 1.1); key.position.set(-4,6,5); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7aa0ff, 0.7); rim.position.set(5,2,-4); scene.add(rim);
+// ไฟวิ่ง → ทำ specular sweep บนกรอบทอง
+const sweep = new THREE.PointLight(0xffffff, 2.4, 30); scene.add(sweep);
+
+// ---------- helper: rounded-rect shape ----------
+function roundedRect(w,h,r){ const s=new THREE.Shape(); const x=-w/2,y=-h/2;
+  s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r);
+  s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r);
+  s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); return s; }
+
+// ---------- helper: canvas → texture ----------
+function tex(cv){ const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
+function gemTexture(txt, c1, c2){
+  const cv=document.createElement('canvas'); cv.width=cv.height=160; const g=cv.getContext('2d');
+  const grad=g.createRadialGradient(60,50,6,80,80,82); grad.addColorStop(0,c1); grad.addColorStop(1,c2);
+  g.fillStyle=grad; g.beginPath(); g.arc(80,80,72,0,Math.PI*2); g.fill();
+  g.lineWidth=9; g.strokeStyle='rgba(255,255,255,.9)'; g.stroke();
+  g.lineWidth=3; g.strokeStyle='rgba(0,0,0,.5)'; g.beginPath(); g.arc(80,80,66,0,Math.PI*2); g.stroke();
+  g.fillStyle='#fff'; g.font='900 96px Kanit, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.shadowColor='rgba(0,0,0,.7)'; g.shadowBlur=7; g.fillText(txt,80,88);
+  return tex(cv);
+}
+function makeGem(txt,c1,c2,r=0.36){
+  return new THREE.Mesh(new THREE.CircleGeometry(r,48),
+    new THREE.MeshBasicMaterial({ map:gemTexture(txt,c1,c2), transparent:true }));
+}
+
+// ---------- การ์ด (HS-style: กรอบทอง + หน้าต่างรูป + แบนเนอร์ชื่อ + กล่องข้อความ) ----------
+const CARD_W=2.6, CARD_H=3.7;
+const card = new THREE.Group();
+scene.add(card);
+
+// 1) ฐานทอง (มีความหนา + ขอบเอียงรับแสง = ขอบทองรอบใบ)
+const goldMat = new THREE.MeshStandardMaterial({ color:0xe6b93f, metalness:.9, roughness:.25 });
+const base = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(CARD_W,CARD_H,0.26),
+  { depth:0.16, bevelEnabled:true, bevelThickness:.02, bevelSize:.03, bevelSegments:2 }), goldMat);
+card.add(base);
+
+// 2) หน้าการ์ดสีเข้ม (เว้นขอบทองไว้)
+const face = new THREE.Mesh(new THREE.ShapeGeometry(roundedRect(CARD_W-0.22, CARD_H-0.22, 0.20)),
+  new THREE.MeshStandardMaterial({ color:0x140d24, roughness:.85, metalness:.1 }));
+face.position.z = 0.22; card.add(face);
+
+// 3) หน้าต่างรูป (อยู่ส่วนบน) — MeshBasic เพื่อให้รูปสดเสมอ
+const ART_W=2.06, ART_H=2.02, ART_Y=0.56;
+const artMat = new THREE.MeshBasicMaterial({ color:0x2a2740 });
+const art = new THREE.Mesh(new THREE.PlaneGeometry(ART_W, ART_H), artMat);
+art.position.set(0, ART_Y, 0.235); card.add(art);
+
+// 4) กรอบทองรอบหน้าต่างรูป (วงแหวน: outer rect เจาะรู inner = ขนาดรูป)
+{
+  const ring = roundedRect(ART_W+0.20, ART_H+0.20, 0.16);
+  ring.holes.push(roundedRect(ART_W-0.02, ART_H-0.02, 0.12));
+  const ringMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(ring,
+    { depth:0.04, bevelEnabled:true, bevelThickness:.02, bevelSize:.025, bevelSegments:2 }), goldMat);
+  ringMesh.position.set(0, ART_Y, 0.24); card.add(ringMesh);
+}
+
+// 5) กล่องข้อความล่าง
+{
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=300; const g=cv.getContext('2d');
+  const bg=g.createLinearGradient(0,0,0,300); bg.addColorStop(0,'#1c1330'); bg.addColorStop(1,'#0d0820');
+  g.fillStyle=bg; g.fillRect(0,0,512,300);
+  g.fillStyle='#e9dcff'; g.textAlign='center'; g.font='700 40px Kanit, sans-serif';
+  g.fillText('ลอบสังหาร · ดูดวิญญาณ', 256, 120);
+  g.font='500 34px Kanit, sans-serif'; g.fillStyle='#b9a9e0';
+  g.fillText('ล่องหน · ยิงไกลข้ามแนว', 256, 185);
+  const box=new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.18),
+    new THREE.MeshBasicMaterial({ map:tex(cv) }));
+  box.position.set(0, -1.12, 0.235); card.add(box);
+}
+
+// 6) แบนเนอร์ชื่อ (คาดกลาง ระหว่างรูปกับกล่องข้อความ) — อัปเดตชื่อได้
+const NAMES={ krasue:'กระสือ', yommaraj:'พระยายมราช', warelephant:'ช้างศึกปราบหงสา' };
+const bannerCv=document.createElement('canvas'); bannerCv.width=640; bannerCv.height=120;
+const bannerMat=new THREE.MeshBasicMaterial({ transparent:true });
+function setName(txt){ const g=bannerCv.getContext('2d'); g.clearRect(0,0,640,120);
+  const bg=g.createLinearGradient(0,0,640,0);
+  bg.addColorStop(0,'rgba(60,30,10,0)'); bg.addColorStop(.16,'#5a3410'); bg.addColorStop(.5,'#7a4a14');
+  bg.addColorStop(.84,'#5a3410'); bg.addColorStop(1,'rgba(60,30,10,0)');
+  g.fillStyle=bg; g.fillRect(0,30,640,60);
+  g.fillStyle='#ffe7b0'; g.font='900 52px Kanit, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.shadowColor='#000'; g.shadowBlur=6; g.fillText(txt, 320, 62);
+  if(bannerMat.map) bannerMat.map.dispose(); bannerMat.map=tex(bannerCv); bannerMat.needsUpdate=true; }
+{
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.47), bannerMat);
+  banner.position.set(0, -0.34, 0.40); card.add(banner);
+}
+
+// 7) อัญมณีลอยพ้นหน้าการ์ด (parallax 3 มิติจริง — วัตถุคนละระยะ Z)
+const cost = makeGem('4','#bfe6ff','#1f6fd0',0.42); cost.position.set(-CARD_W/2+0.04, CARD_H/2-0.04, 0.54); card.add(cost);
+const atk  = makeGem('3','#ffd76a','#b97a10');        atk.position.set(-CARD_W/2+0.16,-CARD_H/2+0.14, 0.50); card.add(atk);
+const hp   = makeGem('7','#ff8a8a','#a81e1e');         hp.position.set( CARD_W/2-0.16,-CARD_H/2+0.14, 0.50); card.add(hp);
+
+function loadArt(name){
+  setName(NAMES[name]||name);
+  loader.load('art/'+name+'.png',
+    t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; artMat.map=t; artMat.color.set(0xffffff); artMat.needsUpdate=true; },
+    undefined,
+    ()=>{ artMat.map=null; artMat.color.set(0x3a3658); artMat.needsUpdate=true; });
+}
+loadArt('krasue');
+
+// ---------- เปลี่ยนรูปจากปุ่ม ----------
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>loadArt(b.dataset.art));
+
+// ---------- mouse parallax ----------
+const mouse={x:0,y:0};
+addEventListener('pointermove',e=>{ mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=(e.clientY/innerHeight)*2-1; });
+
+// ---------- resize ----------
+function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+
+// ---------- loop ----------
+const clock=new THREE.Clock();
+function tick(){
+  const t=clock.getElapsedTime();
+  // หมุนตามเมาส์ (lerp) + ลอยไหวเอง
+  const targetY = mouse.x*0.5 + Math.sin(t*0.6)*0.12;
+  const targetX = mouse.y*0.4 + Math.sin(t*0.9)*0.06;
+  card.rotation.y += (targetY - card.rotation.y)*0.08;
+  card.rotation.x += (targetX - card.rotation.x)*0.08;
+  card.position.y = Math.sin(t*1.1)*0.12;
+  // ไฟวิ่งเป็นวงรอบการ์ด → ประกายทองกวาดผ่าน
+  sweep.position.set(Math.cos(t*1.4)*4, Math.sin(t*1.4)*3+1, 4);
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

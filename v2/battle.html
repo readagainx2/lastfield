@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>สนามรบ — AGF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#0e0a08;--gold:#e7c14c;--gold-bright:#f7dd86;--gold-deep:#9a6b18;
+  --crimson:#c0392b;--ink:#f5ecd8;--ink-dim:rgba(245,236,216,.6);
+  --us:#c0392b;--en:#d4af37;
+  --font:'Google Sans','Noto Sans Thai Looped',system-ui,sans-serif;
+}
+[data-faction="ayutthaya"]  {--fac:#c0392b}
+[data-faction="hanthawaddy"]{--fac:#d4af37}
+[data-faction="phrakhanong"]{--fac:#9b6bff}
+[data-faction="sua"]        {--fac:#6fbf45}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:#08060a;display:grid;place-items:center}
+.card,.tok,.cell,.hportrait,.hpower{touch-action:none}
+
+.svgic{display:inline-block;flex:0 0 auto;background:currentColor;
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.i-chev {--m:url("assets/icons/chevron.svg")}
+.i-heart{--m:url("assets/icons/heart.svg")}
+.i-sword{--m:url("assets/icons/sword.svg")}
+.i-role-inf{--m:url("assets/icons/role-infantry.svg")}
+.i-role-art{--m:url("assets/icons/role-artillery.svg")}
+.i-role-cav{--m:url("assets/icons/role-cavalry.svg")}
+.i-guard{--m:url("assets/icons/kw-guard.svg")}
+.i-range{--m:url("assets/icons/kw-range.svg")}
+.i-blitz{--m:url("assets/icons/kw-blitz.svg")}
+.i-flank{--m:url("assets/icons/kw-flank.svg")}
+.i-deck {--m:url("assets/icons/deck.svg")}
+/* role/keyword icon sizing per context */
+.tok-role .svgic{width:14px;height:14px;color:#fff}
+.kw .svgic{width:11px;height:11px;color:#fff}
+.mini .svgic{color:var(--ink-dim)}
+
+.phone{position:relative;width:min(430px,100vw);height:100dvh;overflow:hidden;
+  display:flex;flex-direction:column;background:var(--bg-deep)}
+@media(min-width:480px){.phone{height:min(900px,96vh);border-radius:30px;
+  box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 9px #15110e,0 0 0 10px #2a2118}}
+.phone-bg{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url("assets/board/battlefield-board.png") 50% 50%/cover no-repeat;
+  filter:blur(10px) brightness(.16) saturate(.7);transform:scale(1.06)}
+.embers{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.ember{position:absolute;bottom:-8px;width:3px;height:3px;border-radius:50%;
+  background:var(--gold-bright);filter:blur(.5px);opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.7}
+  100%{transform:translateY(-78vh) scale(1);opacity:0}}
+
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
+  color:var(--ink);cursor:pointer;font-family:inherit;padding:0;flex:0 0 auto}
+
+/* ── Top bar ── */
+.top-bar{position:relative;z-index:10;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(6px + env(safe-area-inset-top)) 12px 6px;
+  background:rgba(0,0,0,.35);border-bottom:1px solid rgba(231,193,76,.12)}
+.round-label{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--ink-dim)}
+.turn-badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:10px;
+  background:rgba(231,193,76,.1);border:1px solid rgba(231,193,76,.3);color:var(--gold);
+  transition:background .35s,border-color .35s,color .35s}
+
+/* ── Field ── */
+.field{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;z-index:2;
+  justify-content:space-between;padding:3px 0}
+
+/* commander strip */
+.cmd{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  padding:2px 12px;min-height:58px}
+.cmd-en{background:radial-gradient(ellipse 80% 120% at 50% 0%,rgba(212,175,55,.13),transparent)}
+.cmd-us{background:radial-gradient(ellipse 80% 120% at 50% 100%,rgba(192,57,43,.12),transparent)}
+.hportrait{width:50px;height:64px;position:relative;cursor:pointer;flex:0 0 auto;
+  border-radius:25px 25px 8px 8px / 34px 34px 8px 8px;overflow:hidden;transition:box-shadow .2s}
+.hportrait.en{border:2.5px solid var(--en);
+  box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 14px -4px var(--en)}
+.hportrait.us{border:2.5px solid var(--us);
+  box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 14px -4px var(--us)}
+.hportrait img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.hportrait::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(6,4,4,.9) 0%,transparent 55%)}
+.hportrait.targetable{box-shadow:0 3px 14px rgba(0,0,0,.6),0 0 0 3px #e05050,0 0 20px rgba(224,80,74,.55)!important;
+  animation:tgtPulse 1s ease infinite;cursor:crosshair}
+.hportrait.hhit,.hportrait.hhit{animation:hitShake .3s ease}
+.cmd-hp{position:absolute;bottom:-2px;left:0;right:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:2px;
+  font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
+.cmd-name{position:absolute;left:50%;transform:translateX(-50%);font-size:8px;font-weight:600;
+  letter-spacing:1px;color:var(--ink-dim);white-space:nowrap}
+.cmd-en .cmd-name{top:-2px}.cmd-us .cmd-name{bottom:-3px}
+
+.hpower{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(circle at 38% 30%,#1a2642,#080f20);
+  border:2px solid rgba(255,255,255,.12);box-shadow:0 2px 10px rgba(0,0,0,.6);transition:opacity .2s}
+.hpower.en{border-color:rgba(212,175,55,.45)}
+.hpower.us{border-color:rgba(192,57,43,.45)}
+.hpower.off{opacity:.35;pointer-events:none}
+.hpower.used{opacity:.4;pointer-events:none}
+.hpower.used::after{content:"ใช้แล้ว";position:absolute;inset:0;border-radius:50%;
+  background:rgba(6,4,4,.66);display:grid;place-items:center;font-size:7px;font-weight:700;color:rgba(245,236,216,.7)}
+.power-badge{position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  width:19px;height:19px;border-radius:50%;z-index:1;
+  background:radial-gradient(circle at 38% 38%,#93c5fd,#1d4ed8);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;
+  border:1.5px solid rgba(255,255,255,.6)}
+.side-info{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.mini{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--ink-dim)}
+.mini-card{width:13px;height:18px;border-radius:3px;flex:0 0 auto;
+  background:radial-gradient(ellipse at 50% 35%,#252e5a,#090f26);border:1px solid rgba(80,100,180,.5)}
+
+/* enemy mana dots */
+.en-mana{position:absolute;left:50%;transform:translateX(-50%);bottom:-1px;
+  display:flex;gap:3px}
+.en-orb{width:7px;height:7px;border-radius:50%}
+.en-orb.on{background:radial-gradient(circle,#93c5fd,#1d4ed8)}
+.en-orb.off{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+
+/* ── Battlefield rows (2×3) ── */
+.zone{display:flex;flex-direction:column;gap:6px;padding:0 12px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
+.cell{position:relative;width:100%;max-width:88px;aspect-ratio:1;border-radius:11px}
+.cell.empty{border:1.5px dashed rgba(231,193,76,.16)}
+.cell.drop-ok{border-color:rgba(231,193,76,.55);background:rgba(231,193,76,.08);
+  box-shadow:inset 0 0 16px rgba(231,193,76,.14)}
+.cell.repo-ok{border-color:rgba(147,197,253,.6);background:rgba(74,144,217,.1)}
+
+/* lane glow under rows */
+.row-label{position:absolute;font-size:7px;letter-spacing:2px;color:rgba(245,236,216,.2);font-weight:700}
+
+/* ── Token (square) ── */
+.tok{position:absolute;inset:0;border-radius:11px;overflow:hidden;cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.6);transition:transform .12s,box-shadow .15s,opacity .2s}
+.tok.en{border:2px solid var(--en)}
+.tok.us{border:2px solid var(--us)}
+.tok img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.tok-grad{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,transparent 52%)}
+.tok-role{position:absolute;top:2px;left:3px;font-size:12px;line-height:1;
+  filter:drop-shadow(0 1px 2px #000);z-index:2}
+.tok-kw{position:absolute;top:2px;right:2px;display:flex;flex-direction:column;gap:1px;z-index:2}
+.kw{font-size:9px;line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.tstat{position:absolute;bottom:3px;width:20px;height:20px;border-radius:50%;z-index:3;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;
+  border:1.5px solid rgba(255,255,255,.7)}
+.ta{left:3px;background:radial-gradient(circle at 38% 30%,#e0584a,#8c1d18)}
+.th{right:3px;background:radial-gradient(circle at 38% 30%,#46c08a,#1f6e4a)}
+.th.hurt{background:radial-gradient(circle at 38% 30%,#f0a030,#9a5a10)}
+.tok.can-attack{box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 2px var(--gold),0 0 12px rgba(231,193,76,.4);
+  animation:atkPulse 1.8s ease infinite}
+@keyframes atkPulse{0%,100%{box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 2px var(--gold),0 0 7px rgba(231,193,76,.3)}
+  50%{box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 2px var(--gold),0 0 17px rgba(231,193,76,.6)}}
+.tok.selected{transform:translateY(-6px) scale(1.05)!important;animation:none!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.7),0 0 0 3px #fff,0 0 14px rgba(255,255,255,.4)!important;z-index:6}
+.tok.targetable{animation:tgtPulse 1s ease infinite;cursor:crosshair}
+@keyframes tgtPulse{0%,100%{box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 2px #e05050,0 0 7px rgba(224,80,74,.35)}
+  50%{box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 2px #e05050,0 0 17px rgba(224,80,74,.6)}}
+.tok.sick{opacity:.62}
+.tok.attacked{opacity:.5}
+.tok.hit{animation:hitShake .3s ease}
+.tok.hit::before{content:"";position:absolute;inset:0;background:#fff;opacity:.55;z-index:4;animation:flashOut .3s ease forwards}
+.tok.dying{animation:dieOut .3s ease forwards;pointer-events:none}
+@keyframes hitShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
+@keyframes flashOut{to{opacity:0}}
+@keyframes dieOut{to{transform:scale(.4) rotate(12deg);opacity:0}}
+
+/* ── Seam ── */
+.seam{flex:0 0 auto;height:14px;display:flex;align-items:center;padding:0 16px;position:relative;z-index:3}
+.seam-line{flex:1;height:1px;background:linear-gradient(to right,transparent,rgba(231,193,76,.35),transparent)}
+.seam-gem{width:8px;height:8px;flex:0 0 auto;margin:0 8px;background:var(--gold);transform:rotate(45deg);
+  box-shadow:0 0 8px rgba(231,193,76,.6),0 0 16px rgba(231,193,76,.25)}
+
+/* ── Mana bar ── */
+.mana-bar{position:relative;z-index:5;flex:0 0 auto;display:flex;align-items:center;padding:5px 14px;
+  background:rgba(10,7,5,.3);border-top:1px solid rgba(231,193,76,.18)}
+.mana-pill{display:flex;align-items:center;gap:5px;margin:0 auto;
+  background:rgba(30,60,140,.3);border:1px solid rgba(100,140,220,.28);border-radius:14px;padding:3px 12px}
+.mana-crystal{width:11px;height:11px;border-radius:50%;flex:0 0 auto;
+  background:radial-gradient(circle at 38% 38%,#93c5fd,#1d4ed8);box-shadow:0 0 6px rgba(147,197,253,.55)}
+.mana-text{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.5px}
+.repo-chip{position:absolute;left:14px;font-size:9px;color:rgba(147,197,253,.7);font-weight:700}
+.swipe-txt{position:absolute;right:14px;font-size:9px;letter-spacing:1.5px;color:rgba(245,236,216,.28)}
+
+/* ── Card anatomy (hand + preview) ── */
+.card{position:relative;border-radius:14px;overflow:hidden;border:0;
+  --frame:#4b1713;--frame2:#d9a83c;--frame-dark:#170806;
+  background:
+    linear-gradient(135deg,var(--frame2),var(--frame) 28%,var(--frame-dark) 50%,var(--frame) 72%,var(--frame2));
+  box-shadow:0 6px 18px rgba(0,0,0,.62);
+  flex:0 0 auto;cursor:pointer;transition:filter .15s}
+.card[data-faction="ayutthaya"]{--fac:#c0392b;--frame:#4b1713;--frame2:#d9a83c;--frame-dark:#170806}
+.card[data-faction="hanthawaddy"]{--fac:#d4af37;--frame:#5b3511;--frame2:#f1d06a;--frame-dark:#1a0d05}
+.card[data-faction="phrakhanong"]{--fac:#9b6bff;--frame:#2b184a;--frame2:#8ae7dd;--frame-dark:#070512}
+.card[data-faction="sua"]{--fac:#6fbf45;--frame:#1f3515;--frame2:#d89032;--frame-dark:#071006}
+.card::before{content:"";position:absolute;inset:4%;z-index:1;border-radius:12px;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.14),transparent 18%,rgba(0,0,0,.35) 50%,transparent 72%,rgba(255,255,255,.1)),
+    linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.35));
+  border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 0 0 2px rgba(0,0,0,.38),inset 0 0 18px rgba(0,0,0,.7);
+  pointer-events:none}
+.card::after{content:"";position:absolute;inset:7% 6% 31%;z-index:2;border-radius:48% 48% 10px 10px / 30% 30% 10px 10px;
+  border:1.5px solid rgba(255,255,255,.2);box-shadow:inset 0 0 16px rgba(0,0,0,.7),0 0 0 2px rgba(0,0,0,.42);
+  pointer-events:none}
+.card[data-tier="legend"]{box-shadow:0 7px 20px rgba(0,0,0,.66),0 0 0 1.5px rgba(231,193,76,.34)}
+.r-common,.r-rare,.r-epic,.r-legendary{--unused-rarity:0}
+.card-art{position:absolute;inset:7% 6% 31%;width:88%;height:62%;object-fit:cover;
+  border-radius:48% 48% 10px 10px / 30% 30% 10px 10px;z-index:0}
+.card-grad{position:absolute;left:5%;right:5%;bottom:5%;height:45%;z-index:2;border-radius:0 0 11px 11px;
+  background:linear-gradient(to top,rgba(6,4,4,.98) 0%,rgba(6,4,4,.9) 42%,rgba(6,4,4,.5) 70%,transparent)}
+.gem{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:4;
+  font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.85);overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.24)}
+.gem::before{content:"";position:absolute;inset:0;background:#fff;opacity:.22;
+  -webkit-mask:var(--gi) center/58% no-repeat;mask:var(--gi) center/58% no-repeat}
+.gem-num{position:relative;z-index:1}
+.cost{top:4%;left:4%;background:radial-gradient(circle at 38% 30%,#fff3a8,#b98218 68%,#5b3104);color:#241500}
+.atk{bottom:4%;left:5%;background:radial-gradient(circle at 38% 30%,#f27a62,#9d241b 68%,#3d0905);--gi:url("assets/icons/sword.svg")}
+.hp{bottom:4%;right:5%;background:radial-gradient(circle at 38% 30%,#68d99f,#26744f 68%,#07351f);--gi:url("assets/icons/heart.svg")}
+.fac-badge{position:absolute;top:5%;right:5%;z-index:5;width:18%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.14),rgba(0,0,0,.72));
+  border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.fac-emblem{width:65%;height:65%;background:var(--fac);
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.e-ayutthaya{--m:url("assets/icons/emblem-ayutthaya.svg")}
+.e-hanthawaddy{--m:url("assets/icons/emblem-hanthawaddy.svg")}
+.e-phrakhanong{--m:url("assets/icons/emblem-phrakhanong.svg")}
+.e-sua{--m:url("assets/icons/emblem-sua.svg")}
+.legend-mark{position:absolute;top:7%;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:.28em;
+  padding:.18em .55em;border-radius:999px;font-size:.42em;font-weight:800;letter-spacing:.12em;white-space:nowrap;color:#2a1700;
+  background:linear-gradient(180deg,#fff0a8,#d39b23 58%,#7a4510);border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.legend-mark::before,.legend-mark::after{content:"";width:.38em;height:.38em;background:#2a1700;transform:rotate(45deg);opacity:.72}
+.card[data-tier="legend"] .legend-mark{display:inline-flex}
+.name-plate{position:absolute;left:10%;right:10%;bottom:17%;z-index:4;text-align:center}
+.card-name{display:inline-block;min-width:70%;max-width:100%;padding:.28em .65em;border-radius:999px;
+  background:linear-gradient(180deg,var(--frame2),var(--frame) 52%,var(--frame-dark));
+  border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 8px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.18);
+  font-weight:800;color:var(--ink);text-shadow:0 1px 5px #000;line-height:1.08}
+.effect-box{margin-top:4px;background:linear-gradient(180deg,rgba(245,236,216,.14),rgba(0,0,0,.56));
+  border:1px solid rgba(255,255,255,.13);border-radius:6px;color:var(--ink-dim);text-align:center;line-height:1.35;
+  box-shadow:inset 0 0 10px rgba(0,0,0,.38)}
+.effect-box b{color:var(--gold);font-weight:700}
+.spell-tag{position:absolute;left:50%;transform:translateX(-50%);z-index:5;font-weight:700;color:var(--ink);
+  background:linear-gradient(180deg,var(--frame2),var(--frame-dark));border:1px solid rgba(255,255,255,.22);border-radius:10px;white-space:nowrap}
+.card[data-type="tactic"] .atk,.card[data-type="tactic"] .hp,
+.card[data-type="equip"] .atk,.card[data-type="equip"] .hp{display:none}
+
+/* ── Hand ── */
+.hand-area{position:relative;z-index:7;flex:0 0 auto;height:118px;overflow:visible;
+  background:rgba(10,7,5,.32);border-top:1px solid rgba(231,193,76,.18);padding-bottom:env(safe-area-inset-bottom)}
+.hand{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end}
+.hand .card{width:96px;aspect-ratio:5/7;margin:0 -14px;transform-origin:50% 100%;
+  transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px));
+  transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.hand .card:hover,.hand .card.preview{transform:translateY(-86px) scale(2.1)!important;z-index:20}
+.hand .card.selected{transform:translateY(-34px) scale(1.06)!important;z-index:15;
+  box-shadow:0 0 0 2px var(--gold),0 14px 30px rgba(0,0,0,.7),0 0 18px rgba(231,193,76,.35)}
+.hand .card.dragging{opacity:.25}
+.hand .card.unaffordable{filter:brightness(.42) saturate(.35)}
+.hand .gem{width:21px;height:21px;font-size:11px;border-width:1.5px}
+.hand .legend-mark{font-size:5.3px;letter-spacing:1px}
+.hand .name-plate{bottom:28px;padding:0 7px}
+.hand .card-name{font-size:8px}
+.hand .effect-box{font-size:6px;padding:3px 5px;border-radius:4px;margin-top:3px}
+.hand .spell-tag{font-size:6px;padding:2px 8px;bottom:5px}
+.hand .card[data-type="tactic"] .name-plate,.hand .card[data-type="equip"] .name-plate{bottom:26px}
+
+/* drag ghost */
+.ghost{position:fixed;z-index:90;width:96px;aspect-ratio:5/7;pointer-events:none;
+  border-radius:12px;overflow:hidden;border:2.5px solid var(--rar,#9aa3b2);
+  box-shadow:0 18px 40px rgba(0,0,0,.7);transform:translate(-50%,-50%) scale(1.15);opacity:.95}
+
+@keyframes shake{0%,100%{transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px))}
+  25%{transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px)) translateX(-7px)}
+  75%{transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px)) translateX(7px)}}
+.card.shake{animation:shake .32s ease}
+@keyframes drawIn{from{transform:rotate(var(--rot,0deg)) translateY(calc(var(--lift,0px) - 28px));opacity:0}
+  to{transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px));opacity:1}}
+.card.drawing{animation:drawIn .38s ease}
+
+/* ── Floating damage ── */
+@keyframes floatUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-50px);opacity:0}}
+.dmg-float{position:absolute;z-index:70;pointer-events:none;font-size:21px;font-weight:700;
+  text-shadow:0 2px 8px rgba(0,0,0,.95);animation:floatUp .85s ease forwards;text-align:center;min-width:30px}
+
+/* ── Overlays ── */
+.turn-overlay{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,4,4,.72);pointer-events:none;opacity:0}
+.turn-overlay.show{animation:turnFade 1.25s ease forwards}
+@keyframes turnFade{0%{opacity:0}16%{opacity:1}76%{opacity:1}100%{opacity:0}}
+.turn-label-big{font-size:26px;font-weight:700;letter-spacing:4px;padding:12px 28px;border-radius:16px;
+  border:1.5px solid currentColor;text-shadow:0 0 20px currentColor,0 2px 8px rgba(0,0,0,.8)}
+
+.preview-overlay{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:rgba(6,4,4,.78);backdrop-filter:blur(2px)}
+.preview-overlay.show{display:flex}
+.preview-card{width:210px;aspect-ratio:5/7}
+.preview-card .gem{width:38px;height:38px;font-size:18px}
+.preview-card .legend-mark{font-size:10px}
+.preview-card .name-plate{bottom:54px;padding:0 14px}
+.preview-card .card-name{font-size:16px}
+.preview-card .effect-box{font-size:11px;padding:7px 9px;margin-top:7px}
+.preview-card .spell-tag{font-size:11px;padding:5px 14px;bottom:12px}
+.preview-kw{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+.kw-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;color:var(--ink);
+  background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.18)}
+
+/* ── Mulligan ── */
+.mull-overlay{position:absolute;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;background:rgba(6,4,4,.92);padding:20px}
+.mull-overlay.show{display:flex}
+.mull-title{font-size:20px;font-weight:700;color:var(--gold);letter-spacing:2px}
+.mull-sub{font-size:11px;color:var(--ink-dim);text-align:center;line-height:1.6;max-width:280px}
+.mull-cards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.mull-cards .card{width:86px;aspect-ratio:5/7;transition:transform .15s,filter .15s}
+.mull-cards .gem{width:22px;height:22px;font-size:11px;border-width:1.5px}
+.mull-cards .legend-mark{top:6px;font-size:5.2px;letter-spacing:.8px;max-width:50px}
+.mull-cards .name-plate{bottom:27px;padding:0 7px}
+.mull-cards .card-name{font-size:8.5px;line-height:1.15}
+.mull-cards .effect-box{display:none}
+.mull-cards .spell-tag{font-size:6px;letter-spacing:1.5px;padding:2px 8px;bottom:6px;border-radius:8px}
+.mull-cards .card.swap{filter:grayscale(.7) brightness(.55);transform:translateY(6px)}
+.mull-cards .card.swap::after{content:"เปลี่ยน";position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+  font-size:13px;font-weight:700;color:#e05050;background:rgba(6,4,4,.45);text-shadow:0 1px 4px #000}
+.btn-main{font-family:inherit;font-size:14px;font-weight:700;padding:11px 30px;border-radius:13px;cursor:pointer;
+  border:none;color:#241500;background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep));
+  box-shadow:0 6px 18px rgba(0,0,0,.5)}
+
+/* ── Result ── */
+.result-overlay{position:absolute;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,4,4,.9);opacity:0;pointer-events:none;transition:opacity .4s}
+.result-overlay.show{opacity:1;pointer-events:all}
+.result-box{display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 32px;min-width:260px;text-align:center;
+  background:rgba(10,7,5,.5);border-radius:24px;border:1.5px solid var(--rb,rgba(231,193,76,.3));
+  box-shadow:0 0 50px var(--rg,rgba(231,193,76,.18))}
+.result-title{font-size:38px;font-weight:700;letter-spacing:3px;color:var(--rc,var(--gold))}
+.result-title.win{animation:winPulse 2s ease infinite}
+@keyframes winPulse{0%,100%{text-shadow:0 0 20px rgba(231,193,76,.6)}
+  50%{text-shadow:0 0 40px rgba(231,193,76,.9),0 0 60px rgba(231,193,76,.35)}}
+.result-sub{font-size:13px;color:var(--ink-dim);line-height:1.6}
+.result-btns{display:flex;gap:10px;margin-top:4px}
+.result-btns button{font-family:inherit;font-size:13px;font-weight:700;padding:10px 18px;border-radius:11px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.18);color:var(--ink);background:rgba(255,255,255,.08)}
+.result-btns .btn-main{padding:10px 18px}
+
+@keyframes ef{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.end-flash{position:absolute;inset:0;z-index:50;pointer-events:none;background:rgba(231,193,76,.07);display:none}
+.end-flash.go{display:block;animation:ef .5s ease forwards}
+
+/* ── Battle board redesign ── */
+.phone{isolation:isolate}
+.phone-bg{filter:blur(8px) brightness(.22) saturate(.72);transform:scale(1.04)}
+.phone::before{content:"";position:absolute;inset:44px 10px 126px;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 50%,rgba(231,193,76,.13),transparent 48%),
+    linear-gradient(180deg,rgba(192,57,43,.08),transparent 28%,transparent 72%,rgba(212,175,55,.08));
+  border:1px solid rgba(231,193,76,.14);border-radius:20px;box-shadow:inset 0 0 42px rgba(0,0,0,.62)}
+.top-bar{height:42px;padding:calc(5px + env(safe-area-inset-top)) 10px 5px;
+  background:linear-gradient(180deg,rgba(7,4,3,.86),rgba(16,9,6,.64));border-bottom:1px solid rgba(231,193,76,.24)}
+.round-label{font-size:10px;color:rgba(245,236,216,.72)}
+.turn-badge{min-width:78px;text-align:center;border-radius:999px;background:rgba(231,193,76,.12)}
+.icon-btn{width:32px;height:32px;background:rgba(0,0,0,.54)}
+
+.field{display:grid;grid-template-rows:56px minmax(0,1fr) 17px minmax(0,1fr) 60px;
+  gap:4px;padding:6px 10px 4px;justify-content:stretch}
+.cmd{min-height:0;padding:5px 9px;border-radius:14px;justify-content:flex-start;gap:9px;
+  background:linear-gradient(90deg,rgba(8,5,4,.78),rgba(30,20,12,.42),rgba(8,5,4,.76));
+  border:1px solid rgba(231,193,76,.16);box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06)}
+.cmd-en{border-color:rgba(212,175,55,.25)}
+.cmd-us{border-color:rgba(192,57,43,.28)}
+.hportrait{width:42px;height:46px;border-radius:12px;order:1}
+.hportrait.en,.hportrait.us{border-width:2px}
+.cmd-name{display:none}
+.cmd::before{position:absolute;left:62px;right:120px;top:8px;text-align:left;font-size:9px;font-weight:800;
+  letter-spacing:.8px;color:rgba(245,236,216,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-en::before{content:"บุเรงนอง · ผู้บัญชาการศัตรู"}
+.cmd-us::before{content:"เดชา · ผู้บัญชาการของคุณ"}
+.cmd-hp{left:0;right:0;bottom:0;min-width:0;padding:2px 0;border-radius:0;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.82));border:0;font-size:13px}
+.hpower{position:absolute;left:auto;right:10px;top:50%;transform:translateY(-50%);order:2;width:38px;height:38px;margin-left:0}
+.power-badge{width:18px;height:18px;font-size:10px;top:-6px}
+.side-info{right:56px;gap:2px}
+.mini{font-size:10px}
+.en-mana{left:114px;bottom:8px;transform:none}
+.en-orb{width:6px;height:6px}
+
+.zone{position:relative;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-width:406px;margin:0 auto;padding:0}
+.zone::before{content:"";position:absolute;inset:-4px -2px;z-index:-1;border-radius:16px;
+  background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.04));border:1px solid rgba(255,255,255,.05)}
+.zone-en::after,.zone-us::after{position:absolute;left:9px;top:-8px;z-index:2;padding:1px 7px;border-radius:999px;
+  font-size:8px;font-weight:800;letter-spacing:1.4px;color:rgba(245,236,216,.48);background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.08)}
+.zone-en::after{content:"ศัตรู"}
+.zone-us::after{content:"ฝ่ายเรา"}
+.row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;justify-items:center;min-height:0}
+.row::before{position:absolute;left:4px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:left center;
+  font-size:7px;font-weight:800;letter-spacing:1.2px;color:rgba(245,236,216,.3);pointer-events:none}
+#row-en-back::before,#row-us-back::before{content:"แนวหลัง"}
+#row-en-front::before,#row-us-front::before{content:"แนวหน้า"}
+.cell{width:100%;max-width:106px;aspect-ratio:1;border-radius:15px;background:
+  linear-gradient(180deg,rgba(231,193,76,.055),rgba(0,0,0,.22)),
+  radial-gradient(ellipse at 50% 45%,rgba(245,236,216,.06),transparent 65%);
+  border:1px solid rgba(231,193,76,.13);box-shadow:inset 0 0 18px rgba(0,0,0,.48),0 3px 10px rgba(0,0,0,.24)}
+.cell.empty{border:1px dashed rgba(231,193,76,.22)}
+.cell.empty::after{content:"";position:absolute;inset:11px;border-radius:11px;border:1px solid rgba(245,236,216,.055)}
+.cell.drop-ok{background:rgba(231,193,76,.12);border-color:rgba(247,221,134,.78);
+  box-shadow:inset 0 0 18px rgba(231,193,76,.2),0 0 18px rgba(231,193,76,.24)}
+.cell.repo-ok{background:rgba(74,144,217,.14);border-color:rgba(147,197,253,.75);
+  box-shadow:inset 0 0 18px rgba(74,144,217,.2),0 0 16px rgba(74,144,217,.22)}
+
+.tok{border-radius:14px;box-shadow:0 5px 14px rgba(0,0,0,.62),inset 0 -18px 24px rgba(0,0,0,.42)}
+.tok.en{border:2px solid rgba(212,175,55,.9)}
+.tok.us{border:2px solid rgba(192,57,43,.92)}
+.tok-role{top:4px;left:5px}
+.tok-kw{top:4px;right:4px}
+.tstat{bottom:4px;width:23px;height:23px;font-size:12px}
+.ta{left:4px}.th{right:4px}
+.tok.can-attack{box-shadow:0 5px 14px rgba(0,0,0,.62),0 0 0 2px var(--gold),0 0 16px rgba(231,193,76,.46)}
+.tok.selected{transform:translateY(-4px) scale(1.04)!important}
+
+.seam{height:17px;padding:0 18px}
+.seam-line{height:2px;background:linear-gradient(to right,transparent,rgba(231,193,76,.5),transparent)}
+.seam-gem{width:10px;height:10px;background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep))}
+
+.mana-bar{min-height:42px;padding:6px 12px;background:linear-gradient(180deg,rgba(8,5,4,.68),rgba(8,5,4,.9));
+  border-top:1px solid rgba(231,193,76,.24);gap:10px}
+.repo-chip{position:static;min-width:68px;font-size:9px;color:rgba(147,197,253,.82)}
+.mana-pill{margin:0;min-width:74px;justify-content:center;padding:6px 12px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(24,54,125,.44),rgba(8,16,44,.72));box-shadow:inset 0 0 12px rgba(80,140,255,.14)}
+.end-turn-btn{margin-left:auto;min-width:88px;min-height:31px;border:0;border-radius:999px;padding:6px 13px;
+  font-family:inherit;font-size:12px;font-weight:800;color:#2a1700;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep));box-shadow:0 5px 14px rgba(0,0,0,.42)}
+.end-turn-btn:disabled{filter:grayscale(.85) brightness(.55);opacity:.55;cursor:default}
+.swipe-txt{display:none}
+
+.hand-area{height:132px;background:linear-gradient(180deg,rgba(10,7,5,.3),rgba(4,3,3,.92));
+  border-top:1px solid rgba(231,193,76,.25)}
+.hand-area::before{content:"";position:absolute;left:14px;right:14px;top:7px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(231,193,76,.42),transparent)}
+.hand{bottom:6px}
+.hand .card{width:100px;margin:0 -16px}
+.hand .card:hover,.hand .card.preview{transform:translateY(-92px) scale(2.04)!important}
+
+@media(max-height:740px){
+  .field{grid-template-rows:50px minmax(0,1fr) 14px minmax(0,1fr) 54px;gap:3px;padding-top:4px}
+  .cmd{padding:4px 8px}.hportrait{width:38px;height:42px}.hpower{width:34px;height:34px}
+  .cell{max-width:94px;border-radius:13px}
+  .hand-area{height:116px}.hand .card{width:88px;margin:0 -14px}
+  .mana-bar{min-height:38px}.end-turn-btn{min-height:29px}
+}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="phone-bg"></div>
+  <div class="embers" id="embers"></div>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <button class="icon-btn" onclick="location.href='index.html'" aria-label="ออก">
+      <span class="svgic i-chev" style="width:15px;height:15px;transform:scaleX(-1)"></span>
+    </button>
+    <span class="round-label" id="roundLabel">รอบที่ 1</span>
+    <span class="turn-badge" id="turnLabel">ตาของฉัน</span>
+  </div>
+
+  <!-- FIELD -->
+  <div class="field">
+
+    <!-- ENEMY COMMANDER -->
+    <div class="cmd cmd-en">
+      <div class="hpower en off"><span class="power-badge">2</span>
+        <span class="svgic i-sword" style="width:20px;height:20px;color:rgba(212,175,55,.5)"></span></div>
+      <div class="hportrait en" id="enPortrait">
+        <img src="assets/cards/hanthawaddy/bayinnaung.png" alt="">
+        <span class="cmd-name">ผู้บัญชาการศัตรู</span>
+        <div class="cmd-hp"><span class="svgic i-heart" style="width:9px;height:9px;color:#e05050"></span><span id="enHp">20</span></div>
+        <div class="en-mana" id="enManaRow"></div>
+      </div>
+      <div class="side-info">
+        <div class="mini"><span class="mini-card"></span><span id="enHand">4</span></div>
+        <div class="mini"><span class="svgic i-deck" style="width:13px;height:13px"></span><span id="enDeck">12</span></div>
+      </div>
+    </div>
+
+    <!-- ENEMY ROWS: back (near commander) then front (near seam) -->
+    <div class="zone zone-en">
+      <div class="row" id="row-en-back"></div>
+      <div class="row" id="row-en-front"></div>
+    </div>
+
+    <div class="seam"><div class="seam-line"></div><div class="seam-gem"></div><div class="seam-line"></div></div>
+
+    <!-- OUR ROWS: front (near seam) then back -->
+    <div class="zone zone-us">
+      <div class="row" id="row-us-front"></div>
+      <div class="row" id="row-us-back"></div>
+    </div>
+
+    <!-- OUR COMMANDER -->
+    <div class="cmd cmd-us">
+      <div class="hpower us" id="usPower"><span class="power-badge">2</span>
+        <span class="svgic i-sword" style="width:20px;height:20px;color:rgba(192,57,43,.65)"></span></div>
+      <div class="hportrait us" id="usPortrait">
+        <img src="assets/cards/ayutthaya/okgya_decha.png" alt="">
+        <div class="cmd-hp"><span class="svgic i-heart" style="width:9px;height:9px;color:#e05050"></span><span id="usHp">20</span></div>
+        <span class="cmd-name">ผู้บัญชาการของคุณ</span>
+      </div>
+      <div class="side-info">
+        <div class="mini"><span class="svgic i-deck" style="width:13px;height:13px"></span><span id="usDeck">12</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANA BAR -->
+  <div class="mana-bar">
+    <span class="repo-chip" id="repoChip"></span>
+    <div class="mana-pill"><div class="mana-crystal"></div><span class="mana-text" id="manaText">1 / 1</span></div>
+    <button class="end-turn-btn" id="endTurnBtn" type="button">จบรอบ</button>
+  </div>
+
+  <!-- OUR HAND -->
+  <div class="hand-area"><div class="hand" id="hand"></div></div>
+
+  <div class="end-flash" id="ef"></div>
+
+  <div class="turn-overlay" id="turnOverlay">
+    <span class="turn-label-big" id="turnLabelBig" style="color:var(--gold)">ตาของฉัน</span>
+  </div>
+
+  <!-- Preview popup -->
+  <div class="preview-overlay" id="previewOverlay"><div class="preview-card card" id="previewCard"></div></div>
+
+  <!-- Mulligan -->
+  <div class="mull-overlay" id="mullOverlay">
+    <div class="mull-title">เลือกการ์ดเปิดเกม</div>
+    <div class="mull-sub">แตะการ์ดที่ไม่ต้องการเพื่อสุ่มเปลี่ยน แล้วกดเริ่มเกม</div>
+    <div class="mull-cards" id="mullCards"></div>
+    <button class="btn-main" id="mullBtn">เริ่มเกม</button>
+  </div>
+
+  <!-- Result -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-box">
+      <div class="result-title" id="resultTitle">ชัยชนะ</div>
+      <div class="result-sub" id="resultSub">คุณได้รับ +30 EXP · ซีซั่น 1</div>
+      <div class="result-btns">
+        <button onclick="location.reload()">ลองอีก</button>
+        <button class="btn-main" onclick="location.href='index.html'">กลับเมนู</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ═══════════════════ CARD DATABASE ═══════════════════
+// role: inf=ทหารราบ art=ปืนใหญ่/ซุ่มยิง cav=จู่โจมเร็ว
+// kw: guard พิทักษ์ · range โจมตีไกล · blitz สายฟ้าแลบ · flank ตีโอบ
+const CARDS = {
+  ayutthaya_conscript:{name:'พลทหารเกณฑ์',cost:1,type:'unit',role:'inf',atk:1,hp:3,kw:['guard'],art:'assets/cards/ayutthaya/ayutthaya_conscript.png',rar:'r-common',fac:'ayutthaya',effect:'<b>พิทักษ์</b> — บังคับศัตรูเลนข้างเคียงต้องตีหน่วยนี้ก่อน'},
+  wat_chai_archer:{name:'นักธนูวัดไชย',cost:2,type:'unit',role:'art',atk:2,hp:2,kw:['range'],art:'assets/cards/ayutthaya/wat_chai_archer.png',rar:'r-common',fac:'ayutthaya',effect:'<b>โจมตีไกล</b> — เลือกตีทัพหลังข้ามทัพหน้าได้'},
+  yantra_shield_guard:{name:'ทหารยันต์เกราะ',cost:2,type:'unit',role:'inf',atk:1,hp:4,kw:['guard'],art:'assets/cards/ayutthaya/yantra_shield_guard.png',rar:'r-common',fac:'ayutthaya',effect:'<b>พิทักษ์</b> — แนวตั้งรับราคาถูก พลังชีวิตสูง'},
+  royal_courier:{name:'ม้าเร็วราชสาส์น',cost:3,type:'unit',role:'cav',atk:3,hp:2,kw:['blitz'],art:'assets/cards/ayutthaya/royal_courier.png',rar:'r-common',fac:'ayutthaya',effect:'<b>สายฟ้าแลบ</b> — ลงสนามโจมตีได้ทันที'},
+  nilakan_cannon:{name:'ปืนใหญ่ศิลานิล',cost:4,type:'unit',role:'art',atk:4,hp:3,kw:['range'],art:'assets/cards/ayutthaya/nilakan_cannon.png',rar:'r-common',fac:'ayutthaya',effect:'<b>โจมตีไกล</b> — ยิงทัพหลังหรือผู้บัญชาการเมื่อเลนว่าง'},
+  war_elephant:{name:'ช้างศึกประจัญ',cost:5,type:'unit',role:'inf',atk:4,hp:6,kw:['guard'],art:'assets/cards/ayutthaya/war_elephant.png',rar:'r-common',fac:'ayutthaya',effect:'<b>พิทักษ์</b> — กำแพงแนวหน้าพลังชีวิตสูง'},
+  okgya_decha:{name:'ออกญาเดชา',cost:5,type:'unit',role:'inf',atk:4,hp:7,kw:['guard'],art:'assets/cards/ayutthaya/okgya_decha.png',rar:'r-legendary',fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — พิทักษ์และยืนสนามได้นาน'},
+  khun_han:{name:'ขุนหาญ',cost:4,type:'unit',role:'inf',atk:4,hp:4,kw:['guard','blitz'],art:'assets/cards/ayutthaya/khun_han.png',rar:'r-legendary',fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — ลงสนามโจมตีได้ทันทีและคุ้มกันแนวรบ'},
+  yamada_dualblade:{name:'ยามาดะดาบคู่',cost:4,type:'unit',role:'cav',atk:5,hp:3,kw:['blitz','flank'],art:'assets/cards/ayutthaya/yamada_dualblade.png',rar:'r-legendary',fac:'ayutthaya',named:true,effect:'<b>ตำนาน</b> — จู่โจมเร็วและตีโอบเลนข้าง'},
+  unfallen_banner:{name:'ธงไม่มีวันล้ม',cost:2,type:'equip',play:'ally',buff:{atk:1,hp:2},art:'assets/cards/ayutthaya/unfallen_banner.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +1/+2'},
+  kongkraphan_amulet:{name:'ยันต์คงกระพัน',cost:3,type:'equip',play:'ally',buff:{atk:0,hp:4},art:'assets/cards/ayutthaya/kongkraphan_amulet.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +0/+4'},
+  call_to_arms:{name:'ระดมพล',cost:2,type:'tactic',draw:1,summon:'ayutthaya_conscript',art:'assets/cards/ayutthaya/call_to_arms.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — จั่ว 1 และเรียกพลทหารเกณฑ์ลงช่องว่าง'},
+  cannon_barrage:{name:'ยิงปืนใหญ่',cost:3,type:'tactic',damageEnemyFront:2,art:'assets/cards/ayutthaya/cannon_barrage.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — สร้าง 2 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  bamboo_palisade:{name:'ค่ายไม้ไผ่',cost:2,type:'tactic',summon:'yantra_shield_guard',art:'assets/cards/ayutthaya/bamboo_palisade.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — เรียกทหารยันต์เกราะลงช่องว่าง'},
+  tactical_retreat:{name:'ถอยยุทธวิธี',cost:1,type:'tactic',healHero:3,draw:1,art:'assets/cards/ayutthaya/tactical_retreat.png',rar:'r-common',fac:'ayutthaya',effect:'<b>ยุทธวิธี</b> — ฟื้นผู้บัญชาการ 3 และจั่ว 1'},
+
+  mon_pikeman:{name:'พลหอกมอญ',cost:1,type:'unit',role:'inf',atk:2,hp:2,kw:[],art:'assets/cards/hanthawaddy/mon_pikeman.png',rar:'r-common',fac:'hanthawaddy',effect:'ทหารราคาถูก โจมตีสูงกว่าแนวเกณฑ์ทั่วไป'},
+  dread_enforcer:{name:'หน่วยกดขวัญ',cost:2,type:'unit',role:'inf',atk:2,hp:3,kw:[],art:'assets/cards/hanthawaddy/dread_enforcer.png',rar:'r-common',fac:'hanthawaddy',effect:'แรงกดดันแนวหน้า ใช้เปิดทางก่อนล้อม'},
+  hongsawadi_shieldwall:{name:'โล่หงสาวดี',cost:2,type:'unit',role:'inf',atk:1,hp:4,kw:['guard'],art:'assets/cards/hanthawaddy/hongsawadi_shieldwall.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>พิทักษ์</b> — กำแพงโล่สำหรับถ่วงเวลา'},
+  toungoo_cavalry:{name:'ม้าศึกตองอู',cost:3,type:'unit',role:'cav',atk:4,hp:2,kw:['blitz'],art:'assets/cards/hanthawaddy/toungoo_cavalry.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>สายฟ้าแลบ</b> — เปิดเกมรุกทันที'},
+  pressed_crossbow:{name:'หน้าไม้กวาดต้อน',cost:3,type:'unit',role:'art',atk:3,hp:2,kw:['range'],art:'assets/cards/hanthawaddy/pressed_crossbow.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>โจมตีไกล</b> — ยิงข้ามแนวหน้าได้'},
+  ngahsinbyu_elephant:{name:'งาสินบยู',cost:5,type:'unit',role:'inf',atk:5,hp:5,kw:['guard'],art:'assets/cards/hanthawaddy/ngahsinbyu_elephant.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>พิทักษ์</b> — ช้างศึกขาวแห่งจักรวรรดิ'},
+  bayinnaung:{name:'บุเรงนอง',cost:5,type:'unit',role:'cav',atk:5,hp:5,kw:['blitz'],art:'assets/cards/hanthawaddy/bayinnaung.png',rar:'r-legendary',fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — ลงสนามโจมตีได้ทันที'},
+  razadarit:{name:'ราชาธิราช',cost:6,type:'unit',role:'cav',atk:6,hp:5,kw:['blitz','flank'],art:'assets/cards/hanthawaddy/razadarit.png',rar:'r-legendary',fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — จู่โจมเร็วและตีโอบเลนข้าง'},
+  tabinshwehti:{name:'ตะเบ็งชเวตี้',cost:4,type:'unit',role:'inf',atk:4,hp:4,kw:['guard'],art:'assets/cards/hanthawaddy/tabinshwehti.png',rar:'r-legendary',fac:'hanthawaddy',named:true,effect:'<b>ตำนาน</b> — พิทักษ์และยืนคุมแนวรบ'},
+  forced_conscription:{name:'เกณฑ์เชลย',cost:2,type:'tactic',summon:'mon_pikeman',draw:1,art:'assets/cards/hanthawaddy/forced_conscription.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — เรียกพลหอกมอญลงช่องว่างและจั่ว 1'},
+  encirclement_siege:{name:'ล้อมค่าย',cost:3,type:'tactic',damageEnemyFront:2,art:'assets/cards/hanthawaddy/encirclement_siege.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — สร้าง 2 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  war_gong:{name:'กลองศึกหงส์',cost:2,type:'equip',play:'ally',buff:{atk:2,hp:0},art:'assets/cards/hanthawaddy/war_gong.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +2/+0'},
+  iron_submission:{name:'สนธิสัญญาเหล็ก',cost:3,type:'equip',play:'ally',buff:{atk:1,hp:3},art:'assets/cards/hanthawaddy/iron_submission.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทโธปกรณ์</b> — สวมให้พวกพ้อง +1/+3'},
+  execution_order:{name:'คำสั่งประหาร',cost:4,type:'tactic',damageEnemyFront:3,art:'assets/cards/hanthawaddy/execution_order.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — สร้าง 3 ดาเมจใส่ทัพหน้าศัตรูทั้งหมด'},
+  immortal_empire:{name:'จักรวรรดิอมตะ',cost:5,type:'tactic',healHero:4,draw:2,art:'assets/cards/hanthawaddy/immortal_empire.png',rar:'r-common',fac:'hanthawaddy',effect:'<b>ยุทธวิธี</b> — ฟื้นผู้บัญชาการ 4 และจั่ว 2'}
+};
+const ROLEI={inf:'<span class="svgic i-role-inf"></span>',art:'<span class="svgic i-role-art"></span>',cav:'<span class="svgic i-role-cav"></span>'};
+const KWI={guard:'<span class="svgic i-guard"></span>',range:'<span class="svgic i-range"></span>',blitz:'<span class="svgic i-blitz"></span>',flank:'<span class="svgic i-flank"></span>'};
+const KWNAME={guard:'พิทักษ์',range:'โจมตีไกล',blitz:'สายฟ้าแลบ',flank:'ตีโอบ'};
+const FACEM={ayutthaya:'e-ayutthaya',hanthawaddy:'e-hanthawaddy',phrakhanong:'e-phrakhanong',sua:'e-sua'};
+const COMMANDER_HP=20, MAX_BOARD_LANES=3;
+
+// ═══════════════════ STATE ═══════════════════
+const G={
+  turn:'us',round:1,over:false,started:false,
+  mana:0,maxMana:0,enMana:0,enMaxMana:0,
+  usHp:COMMANDER_HP,enHp:COMMANDER_HP,
+  usDeckArr:[],enDeckArr:[],hand:[],enHand:[],
+  board:{en:{front:[null,null,null],back:[null,null,null]},
+         us:{front:[null,null,null],back:[null,null,null]}},
+  sel:null,           // {kind:'hand',idx} | {kind:'atk',ref,targets}
+  repoUsed:false,powerUsed:false
+};
+
+// ═══════════════════ HELPERS ═══════════════════
+const $=id=>document.getElementById(id);
+const enemyOf=s=>s==='us'?'en':'us';
+const unitAt=r=>G.board[r.side][r.row][r.lane];
+const cellEl=(s,r,l)=>$(`cell-${s}-${r}-${l}`);
+const tokEl=(s,r,l)=>{const c=cellEl(s,r,l);return c?c.querySelector('.tok'):null;};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const AYUTTHAYA_DECK=[
+  'ayutthaya_conscript','wat_chai_archer','yantra_shield_guard','royal_courier','nilakan_cannon',
+  'war_elephant','okgya_decha','khun_han','yamada_dualblade','unfallen_banner',
+  'kongkraphan_amulet','call_to_arms','cannon_barrage','bamboo_palisade','tactical_retreat'
+];
+const HANTHAWADDY_DECK=[
+  'mon_pikeman','dread_enforcer','hongsawadi_shieldwall','toungoo_cavalry','pressed_crossbow',
+  'ngahsinbyu_elephant','bayinnaung','razadarit','tabinshwehti','forced_conscription',
+  'encirclement_siege','war_gong','iron_submission','execution_order','immortal_empire'
+];
+function makeDeck(faction='ayutthaya'){
+  return shuffle([...(faction==='hanthawaddy'?HANTHAWADDY_DECK:AYUTTHAYA_DECK)]);
+}
+function mkUnit(id){const c=CARDS[id];return {id,atk:c.atk,hp:c.hp,maxHp:c.hp,kw:c.kw.slice(),role:c.role,
+  sick:!c.kw.includes('blitz'),attacked:false};}
+function freeSlot(side){ // prefer front, left→right
+  for(const row of ['front','back'])for(let l=0;l<3;l++)if(!G.board[side][row][l])return {row,lane:l};
+  return null;
+}
+
+// ═══════════════════ TARGETING (Line of Sight / Breach / Guard / Range / Flank) ═══════════════════
+function reachLanes(u,lane){const ls=[lane];
+  if(u.kw.includes('flank')){if(lane>0)ls.push(lane-1);if(lane<2)ls.push(lane+1);}return ls;}
+function validTargets(side,row,lane){
+  const u=G.board[side][row][lane]; if(!u)return [];
+  const foe=enemyOf(side), eb=G.board[foe];
+  // Guard taunt: ศัตรูที่มี guard ในเลนห่างจากผู้โจมตี ≤1 → ต้องตีก่อน
+  const guards=[];
+  for(const r of ['front','back'])for(let l=0;l<3;l++){
+    const t=eb[r][l]; if(t&&t.kw.includes('guard')&&Math.abs(l-lane)<=1)guards.push({kind:'tok',side:foe,row:r,lane:l});
+  }
+  if(guards.length)return guards;
+  const out=[], lanes=reachLanes(u,lane);
+  for(const l of lanes){
+    const f=eb.front[l], b=eb.back[l];
+    if(u.kw.includes('range')){            // ข้ามทัพหน้าได้
+      if(f)out.push({kind:'tok',side:foe,row:'front',lane:l});
+      if(b)out.push({kind:'tok',side:foe,row:'back',lane:l});
+      if(!f&&!b)out.push({kind:'commander',side:foe});
+    }else{                                  // ประชิด: หน้าก่อน → หลัง → Breach
+      if(f)out.push({kind:'tok',side:foe,row:'front',lane:l});
+      else if(b)out.push({kind:'tok',side:foe,row:'back',lane:l});
+      else out.push({kind:'commander',side:foe});
+    }
+  }
+  return out;
+}
+const canAttack=(row,lane)=>{const u=G.board.us[row][lane];return G.turn==='us'&&u&&!u.sick&&!u.attacked&&validTargets('us',row,lane).length>0;};
+
+// ═══════════════════ RENDER ═══════════════════
+function tokenHTML(u){
+  const kw=u.kw.map(k=>`<span class="kw" title="${KWNAME[k]}">${KWI[k]}</span>`).join('');
+  return `<img src="${CARDS[u.id].art}" alt=""><div class="tok-grad"></div>
+    <span class="tok-role">${ROLEI[u.role]}</span><div class="tok-kw">${kw}</div>
+    <span class="tstat ta">${u.atk}</span>
+    <span class="tstat th${u.hp<u.maxHp?' hurt':''}">${u.hp}</span>`;
+}
+function renderRow(side,row){
+  for(let l=0;l<3;l++){
+    const cell=cellEl(side,row,l), u=G.board[side][row][l];
+    cell.className='cell'+(u?'':' empty');
+    cell.innerHTML='';
+    if(!u)continue;
+    const t=document.createElement('div');
+    t.className='tok '+side;
+    if(side==='us'){ if(u.sick)t.classList.add('sick'); if(u.attacked)t.classList.add('attacked');
+      if(canAttack(row,l))t.classList.add('can-attack'); }
+    t.innerHTML=tokenHTML(u);
+    attachToken(t,side,row,l);
+    cell.appendChild(t);
+  }
+}
+function renderBoardAll(){for(const s of ['en','us'])for(const r of ['front','back'])renderRow(s,r);applySelHighlights();}
+function cardHTML(id){
+  const c=CARDS[id];
+  const stat=c.type==='unit'
+    ? `<span class="gem atk"><span class="gem-num">${c.atk}</span></span><span class="gem hp"><span class="gem-num">${c.hp}</span></span>`
+    : `<span class="spell-tag">${c.type==='tactic'?'ยุทธวิธี':'ยุทโธปกรณ์'}</span>`;
+  const faction=`<span class="fac-badge"><span class="fac-emblem ${FACEM[c.fac]||'e-ayutthaya'}"></span></span>`;
+  const legend=c.named?'<span class="legend-mark">ตำนาน</span>':'';
+  return `<img class="card-art" src="${c.art}" alt=""><div class="card-grad"></div>
+    <span class="gem cost"><span class="gem-num">${c.cost}</span></span>${faction}${legend}
+    <div class="name-plate"><div class="card-name">${c.name}</div><div class="effect-box">${c.effect||''}</div></div>${stat}`;
+}
+function renderHand(){
+  const el=$('hand'); el.innerHTML='';
+  G.hand.forEach((id,i)=>{
+    const c=CARDS[id], div=document.createElement('div');
+    const ok=c.cost<=G.mana&&G.turn==='us';
+    div.className='card '+c.rar+(ok?'':' unaffordable');
+    div.dataset.faction=c.fac; div.dataset.type=c.type; div.dataset.tier=c.named?'legend':'normal';
+    div.innerHTML=cardHTML(id);
+    attachHand(div,i);
+    el.appendChild(div);
+  });
+  const cards=el.querySelectorAll('.card'), n=cards.length, mid=(n-1)/2;
+  // dynamic overlap: บีบการ์ดให้พอดีกรอบเมื่อมือเยอะ (ป้องกันล้นจอ)
+  const CARDW=96, maxTotal=Math.min(el.parentElement?.clientWidth||390,430)-24;
+  const step=n>1?Math.min(68,Math.max(24,(maxTotal-CARDW)/(n-1))):68;
+  cards.forEach((c,i)=>{const rot=mid?((i-mid)/mid)*8:0;
+    c.style.setProperty('--rot',rot+'deg');c.style.setProperty('--lift',Math.abs(rot)*1.5+'px');
+    c.style.margin='0';if(i>0)c.style.marginLeft=(step-CARDW)+'px';});
+  if(G.sel?.kind==='hand'&&cards[G.sel.idx])cards[G.sel.idx].classList.add('selected');
+}
+function refreshInfo(){
+  $('manaText').textContent=`${G.mana} / ${G.maxMana}`;
+  $('usHp').textContent=G.usHp; $('enHp').textContent=G.enHp;
+  $('usDeck').textContent=G.usDeckArr.length; $('enDeck').textContent=G.enDeckArr.length;
+  $('enHand').textContent=G.enHand.length;
+  $('roundLabel').textContent='รอบที่ '+G.round;
+  $('repoChip').textContent=(G.turn==='us'&&!G.repoUsed)?'⇅ สลับได้':'';
+  const endBtn=$('endTurnBtn');
+  if(endBtn){
+    endBtn.disabled=G.turn!=='us'||!G.started||G.over;
+    endBtn.textContent=G.turn==='us'?'จบรอบ':'รอศัตรู';
+  }
+  const er=$('enManaRow'); er.innerHTML='';
+  for(let i=0;i<Math.max(G.enMaxMana,1);i++){const o=document.createElement('div');
+    o.className='en-orb '+(i<G.enMana?'on':'off');er.appendChild(o);}
+}
+function renderAll(){renderBoardAll();renderHand();refreshInfo();}
+
+// ═══════════════════ SELECTION / HIGHLIGHT ═══════════════════
+function clearSel(){G.sel=null;clearHighlights();renderHand();}
+function clearHighlights(){
+  document.querySelectorAll('.targetable,.drop-ok,.repo-ok,.selected')
+    .forEach(e=>e.classList.remove('targetable','drop-ok','repo-ok','selected'));
+}
+function applySelHighlights(){
+  clearHighlights();
+  if(!G.sel)return;
+  if(G.sel.kind==='atk'){
+    const t=tokEl(G.sel.ref.side,G.sel.ref.row,G.sel.ref.lane); if(t)t.classList.add('selected');
+    G.sel.targets.forEach(tg=>{
+      if(tg.kind==='commander')$(tg.side+'Portrait').classList.add('targetable');
+      else{const e=tokEl(tg.side,tg.row,tg.lane);if(e)e.classList.add('targetable');}
+    });
+  }else if(G.sel.kind==='hand'){
+    const c=CARDS[G.hand[G.sel.idx]];
+    const usEmpty=()=>{for(const r of ['front','back'])for(let l=0;l<3;l++)if(!G.board.us[r][l])cellEl('us',r,l).classList.add('drop-ok');};
+    const usAllies=()=>{for(const r of ['front','back'])for(let l=0;l<3;l++)if(G.board.us[r][l])tokEl('us',r,l)?.classList.add('drop-ok');};
+    const enRows=rows=>{for(const r of rows)for(let l=0;l<3;l++)if(G.board.en[r][l])tokEl('en',r,l)?.classList.add('drop-ok');};
+    if(c.type==='unit')usEmpty();
+    else if(c.type==='equip')usAllies();
+    else if(c.type==='tactic'){
+      if(c.summon)usEmpty();
+      if(c.damageEnemyFront)enRows(['front']);
+      if(c.damageAllEnemy)enRows(['front','back']);
+    }
+  }
+}
+function selectAttacker(row,lane){
+  G.sel={kind:'atk',ref:{side:'us',row,lane},targets:validTargets('us',row,lane)};
+  applySelHighlights();
+}
+
+// ═══════════════════ COMBAT FEEL ═══════════════════
+function floatDmg(el,val,color){
+  if(!el)return;
+  const pr=$('phone').getBoundingClientRect(), r=el.getBoundingClientRect();
+  const d=document.createElement('div'); d.className='dmg-float';
+  d.textContent=(color==='#46c08a'?'+':'-')+Math.abs(val); d.style.color=color;
+  d.style.left=(r.left-pr.left+r.width/2-15)+'px';
+  d.style.top=(r.top-pr.top+r.height/2-12)+'px';
+  $('phone').appendChild(d); d.addEventListener('animationend',()=>d.remove(),{once:true});
+}
+function flashHit(el){if(!el)return;
+  if(el.classList.contains('tok')){el.classList.add('hit');el.addEventListener('animationend',()=>el.classList.remove('hit'),{once:true});}
+  else{el.classList.add('hhit');setTimeout(()=>el.classList.remove('hhit'),320);} }
+function lunge(attEl,tgtEl,onHit){
+  if(!attEl||!tgtEl){onHit();return;}
+  const a=attEl.getBoundingClientRect(), t=tgtEl.getBoundingClientRect();
+  const dx=(t.left+t.width/2)-(a.left+a.width/2), dy=(t.top+t.height/2)-(a.top+a.height/2);
+  attEl.style.zIndex=30;
+  const an=attEl.animate(
+    [{transform:'translate(0,0)'},{transform:`translate(${dx*.55}px,${dy*.55}px)`,offset:.5},{transform:'translate(0,0)'}],
+    {duration:400,easing:'cubic-bezier(.4,0,.3,1)'});
+  setTimeout(onHit,200);
+  an.onfinish=()=>{attEl.style.zIndex='';};
+}
+
+// ═══════════════════ ATTACK ═══════════════════
+function doAttack(att,tgt,cb){
+  if(G.over){cb&&cb();return;}
+  const attU=unitAt(att); if(!attU){cb&&cb();return;}
+  const attEl=tokEl(att.side,att.row,att.lane);
+  let tgtEl,defU=null;
+  if(tgt.kind==='commander')tgtEl=$(tgt.side+'Portrait');
+  else{defU=unitAt(tgt);tgtEl=tokEl(tgt.side,tgt.row,tgt.lane);}
+  attU.attacked=true; clearSel();
+  lunge(attEl,tgtEl,()=>{
+    if(tgt.kind==='commander'){dmgHero(tgt.side,attU.atk);flashHit(tgtEl);}
+    else{
+      defU.hp-=attU.atk; attU.hp-=defU.atk;     // retaliation
+      flashHit(tgtEl); floatDmg(tgtEl,attU.atk,'#e05050');
+      if(defU.atk>0)floatDmg(attEl,defU.atk,'#e05050');
+    }
+    setTimeout(()=>{cleanupDead();renderAll();if(!checkWin())cb&&cb();},300);
+  });
+}
+function cleanupDead(){
+  for(const s of ['en','us'])for(const r of ['front','back'])for(let l=0;l<3;l++){
+    const u=G.board[s][r][l]; if(u&&u.hp<=0){const e=tokEl(s,r,l);if(e)e.classList.add('dying');G.board[s][r][l]=null;}
+  }
+}
+function dmgHero(side,dmg){
+  G[side+'Hp']=Math.max(0,G[side+'Hp']-dmg);
+  $(side+'Hp').textContent=G[side+'Hp'];
+  floatDmg($(side+'Portrait'),dmg,'#e05050');
+}
+function checkWin(){
+  if(G.over)return true;
+  if(G.enHp<=0){G.over=true;setTimeout(()=>showResult(true),350);return true;}
+  if(G.usHp<=0){G.over=true;setTimeout(()=>showResult(false),350);return true;}
+  return false;
+}
+
+// ═══════════════════ PLAY CARDS ═══════════════════
+function playUnit(idx,row,lane){
+  const id=G.hand[idx], c=CARDS[id];
+  if(c.cost>G.mana||G.board.us[row][lane])return false;
+  G.board.us[row][lane]=mkUnit(id);
+  G.mana-=c.cost; G.hand.splice(idx,1); clearSel(); renderAll(); return true;
+}
+function summonToFree(side,id){
+  const slot=freeSlot(side);
+  if(!slot)return false;
+  G.board[side][slot.row][slot.lane]=mkUnit(id);
+  renderRow(side,slot.row);
+  return true;
+}
+function canResolveTactic(side,id){
+  const c=CARDS[id], foe=enemyOf(side);
+  if(c.damageEnemyFront&&G.board[foe].front.some(Boolean))return true;
+  if(c.damageAllEnemy&&['front','back'].some(r=>G.board[foe][r].some(Boolean)))return true;
+  if(c.damageEnemyHero)return true;
+  if(c.healHero&&G[side+'Hp']<COMMANDER_HP)return true;
+  if(c.draw&&G[side+'DeckArr'].length)return true;
+  if(c.summon&&freeSlot(side))return true;
+  return !c.damageEnemyFront&&!c.damageAllEnemy&&!c.healHero&&!c.draw&&!c.summon;
+}
+function resolveTactic(side,id){
+  const c=CARDS[id], foe=enemyOf(side);
+  if(c.damageEnemyFront){
+    for(let l=0;l<3;l++){
+      const u=G.board[foe].front[l];
+      if(u){u.hp-=c.damageEnemyFront;const e=tokEl(foe,'front',l);flashHit(e);floatDmg(e,c.damageEnemyFront,'#e05050');}
+    }
+  }
+  if(c.damageAllEnemy){
+    for(const r of ['front','back'])for(let l=0;l<3;l++){
+      const u=G.board[foe][r][l];
+      if(u){u.hp-=c.damageAllEnemy;const e=tokEl(foe,r,l);flashHit(e);floatDmg(e,c.damageAllEnemy,'#e05050');}
+    }
+  }
+  if(c.damageEnemyHero)dmgHero(foe,c.damageEnemyHero);
+  if(c.healHero){
+    const before=G[side+'Hp'];
+    G[side+'Hp']=Math.min(COMMANDER_HP,G[side+'Hp']+c.healHero);
+    if(G[side+'Hp']>before)floatDmg($(side+'Portrait'),G[side+'Hp']-before,'#46c08a');
+  }
+  if(c.draw)for(let i=0;i<c.draw;i++)drawCard(side);
+  if(c.summon)summonToFree(side,c.summon);
+}
+function castTactic(idx){
+  const id=G.hand[idx], c=CARDS[id]; if(c.cost>G.mana)return false;
+  if(!canResolveTactic('us',id)){clearSel();return false;}
+  G.mana-=c.cost; G.hand.splice(idx,1);
+  resolveTactic('us',id);
+  clearSel();
+  setTimeout(()=>{cleanupDead();renderAll();checkWin();},320);
+  renderAll(); return true;
+}
+function enemyCastTactic(idx){
+  const id=G.enHand[idx], c=CARDS[id]; if(c.cost>G.enMana||!canResolveTactic('en',id))return false;
+  G.enMana-=c.cost; G.enHand.splice(idx,1);
+  resolveTactic('en',id);
+  setTimeout(()=>{cleanupDead();renderAll();checkWin();},320);
+  renderAll(); return true;
+}
+function equipUnit(idx,row,lane){
+  const id=G.hand[idx], c=CARDS[id], u=G.board.us[row][lane];
+  if(!u||c.cost>G.mana)return false;
+  u.atk+=c.buff.atk; u.hp+=c.buff.hp; u.maxHp+=c.buff.hp;
+  const e=tokEl('us',row,lane); floatDmg(e,c.buff.atk,'#46c08a');
+  G.mana-=c.cost; G.hand.splice(idx,1); clearSel(); renderAll(); return true;
+}
+// route a hand-card play onto a board location
+function tryPlayHand(idx,side,row,lane){
+  const c=CARDS[G.hand[idx]];
+  if(c.type==='unit')   return side==='us'&&playUnit(idx,row,lane);
+  if(c.type==='equip')  return side==='us'&&G.board.us[row]?.[lane]&&equipUnit(idx,row,lane);
+  if(c.type==='tactic') return castTactic(idx);   // AoE/self → ตำแหน่งไม่สำคัญ
+  return false;
+}
+
+// ═══════════════════ REPOSITION (swap front/back same lane, 1 mana, 1×/turn) ═══════════════════
+function reposition(lane){
+  if(G.turn!=='us'||G.repoUsed||G.mana<1)return false;
+  const f=G.board.us.front[lane], b=G.board.us.back[lane];
+  if(!f&&!b)return false;
+  G.board.us.front[lane]=b; G.board.us.back[lane]=f;
+  G.mana-=1; G.repoUsed=true; clearSel(); renderAll(); return true;
+}
+
+// ═══════════════════ GESTURES (tap / hold-preview / drag) ═══════════════════
+function gesture(el,h){
+  let sx,sy,held=false,drag=false,id;
+  el.addEventListener('pointerdown',e=>{
+    sx=e.clientX;sy=e.clientY;held=false;drag=false;id=e.pointerId;
+    try{el.setPointerCapture(id);}catch(_){}
+    el._ht=setTimeout(()=>{held=true;h.onHold&&h.onHold();},420);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(id===undefined)return;
+    const d=Math.hypot(e.clientX-sx,e.clientY-sy);
+    if(!drag&&!held&&d>12&&h.canDrag&&h.canDrag()){clearTimeout(el._ht);drag=true;h.onDragStart&&h.onDragStart(e);}
+    else if(!drag&&d>12)clearTimeout(el._ht);
+    if(drag)h.onDragMove&&h.onDragMove(e);
+  });
+  const up=e=>{
+    if(id===undefined)return;
+    clearTimeout(el._ht);
+    if(drag)h.onDrop&&h.onDrop(e);
+    else if(held)h.onHoldEnd&&h.onHoldEnd();
+    else h.onTap&&h.onTap();
+    id=undefined;drag=false;held=false;
+  };
+  el.addEventListener('pointerup',up);
+  el.addEventListener('pointercancel',()=>{clearTimeout(el._ht);if(drag)h.onDrop&&h.onDrop();id=undefined;drag=false;held=false;});
+}
+
+let ghost=null;
+function makeGhost(srcId){
+  const c=CARDS[srcId];
+  ghost=document.createElement('div'); ghost.className='ghost '+c.rar;
+  ghost.dataset.faction=c.fac; ghost.dataset.type=c.type; ghost.dataset.tier=c.named?'legend':'normal';
+  ghost.innerHTML=cardHTML(srcId);
+  document.body.appendChild(ghost);
+}
+function moveGhost(e){if(ghost){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';}}
+function killGhost(){if(ghost){ghost.remove();ghost=null;}}
+function dropTarget(e){
+  if(!e)return null;
+  const el=document.elementFromPoint(e.clientX,e.clientY); if(!el)return null;
+  const tok=el.closest('.tok'); if(tok)return tok;
+  return el.closest('.cell')||el.closest('.hportrait');
+}
+
+function attachHand(div,idx){
+  gesture(div,{
+    canDrag:()=>G.turn==='us'&&CARDS[G.hand[idx]].cost<=G.mana,
+    onHold:()=>showPreview(G.hand[idx]),
+    onHoldEnd:hidePreview,
+    onTap:()=>onHandTap(idx,div),
+    onDragStart:e=>{const c=CARDS[G.hand[idx]];
+      if(c.cost>G.mana){div.classList.add('shake');setTimeout(()=>div.classList.remove('shake'),320);return;}
+      G.sel={kind:'hand',idx}; applySelHighlights(); div.classList.add('dragging');
+      makeGhost(G.hand[idx]); moveGhost(e);},
+    onDragMove:moveGhost,
+    onDrop:e=>{killGhost();div.classList.remove('dragging');
+      const t=dropTarget(e);
+      if(t){
+        if(t.id&&t.id.startsWith('cell-')){const[_,s,r,l]=t.id.split('-');tryPlayHand(idx,s,r,+l);}
+        else if(t.classList.contains('tok')){const c=t.closest('.cell');if(c){const[_,s,r,l]=c.id.split('-');tryPlayHand(idx,s,r,+l);}}
+        else if(CARDS[G.hand[idx]].type==='tactic')castTactic(idx);
+      }
+      clearSel();}
+  });
+}
+function onHandTap(idx,div){
+  if(G.turn!=='us')return;
+  const c=CARDS[G.hand[idx]];
+  if(c.cost>G.mana){div.classList.add('shake');setTimeout(()=>div.classList.remove('shake'),320);return;}
+  if(G.sel?.kind==='hand'&&G.sel.idx===idx){
+    if(c.type==='tactic'){castTactic(idx);return;}   // tap again = cast
+    clearSel();return;
+  }
+  G.sel={kind:'hand',idx}; renderHand(); applySelHighlights();
+}
+
+function attachToken(t,side,row,lane){
+  gesture(t,{
+    canDrag:()=>side==='us'&&G.turn==='us'&&!G.repoUsed&&G.mana>=1,
+    onHold:()=>{const u=G.board[side][row][lane];if(u)showPreview(u.id);},
+    onHoldEnd:hidePreview,
+    onTap:()=>onTokenTap(side,row,lane),
+    onDragStart:e=>{ // reposition drag: highlight same-lane opposite row
+      const other=row==='front'?'back':'front';
+      cellEl('us',other,lane).classList.add('repo-ok');
+      makeGhostFromUnit(side,row,lane); moveGhost(e);},
+    onDragMove:moveGhost,
+    onDrop:e=>{killGhost();clearHighlights();
+      const t2=dropTarget(e);
+      if(t2){const c=t2.id?t2:t2.closest?.('.cell');
+        const cell=t2.id&&t2.id.startsWith('cell-')?t2:t2.closest?.('.cell');
+        if(cell&&cell.id.startsWith('cell-us-')){const[_,s,r,l]=cell.id.split('-');
+          if(+l===lane&&r!==row)reposition(lane);}}
+      applySelHighlights();}
+  });
+}
+function makeGhostFromUnit(side,row,lane){
+  const u=G.board[side][row][lane];
+  ghost=document.createElement('div');ghost.className='ghost '+CARDS[u.id].rar;
+  ghost.style.aspectRatio='1';ghost.innerHTML=tokenHTML(u);
+  document.body.appendChild(ghost);
+}
+
+function onTokenTap(side,row,lane){
+  if(G.over)return;
+  if(G.sel?.kind==='hand'){tryPlayHand(G.sel.idx,side,row,lane);return;}
+  if(G.sel?.kind==='atk'){
+    const tg=G.sel.targets.find(t=>t.kind==='tok'&&t.side===side&&t.row===row&&t.lane===lane);
+    if(tg){doAttack(G.sel.ref,tg,null);return;}
+    if(side==='us'&&canAttack(row,lane)){selectAttacker(row,lane);return;}
+    clearSel();return;
+  }
+  if(side==='us'&&canAttack(row,lane))selectAttacker(row,lane);
+}
+
+// ═══════════════════ PREVIEW POPUP ═══════════════════
+function showPreview(id){
+  const c=CARDS[id], box=$('previewCard');
+  box.className='preview-card card '+c.rar;
+  box.dataset.faction=c.fac; box.dataset.type=c.type; box.dataset.tier=c.named?'legend':'normal';
+  let kw=''; if(c.kw&&c.kw.length)kw=`<div class="preview-kw">${c.kw.map(k=>`<span class="kw-chip">${KWNAME[k]}</span>`).join('')}</div>`;
+  box.innerHTML=cardHTML(id)+kw;
+  $('previewOverlay').classList.add('show');
+}
+function hidePreview(){$('previewOverlay').classList.remove('show');}
+
+// ═══════════════════ TURN FLOW ═══════════════════
+function showTurnOverlay(isOurs){
+  const ov=$('turnOverlay'), lb=$('turnLabelBig');
+  lb.textContent=isOurs?'ตาของฉัน':'ตาศัตรู'; lb.style.color=isOurs?'var(--gold)':'#e05050';
+  ov.classList.remove('show');void ov.offsetWidth;ov.classList.add('show');
+}
+function setTurnBadge(isOurs){
+  const l=$('turnLabel'); l.textContent=isOurs?'ตาของฉัน':'ตาศัตรู';
+  l.style.background=isOurs?'rgba(231,193,76,.1)':'rgba(180,30,20,.18)';
+  l.style.borderColor=isOurs?'rgba(231,193,76,.3)':'rgba(200,60,60,.4)';
+  l.style.color=isOurs?'var(--gold)':'#e05050';
+}
+function flash(){const ef=$('ef');ef.classList.remove('go');void ef.offsetWidth;ef.classList.add('go');}
+function readyUnits(side){for(const r of ['front','back'])for(let l=0;l<3;l++){const u=G.board[side][r][l];if(u){u.sick=false;u.attacked=false;}}}
+function drawCard(side){
+  const deck=G[side+'DeckArr']; if(!deck.length)return;
+  const id=deck.pop(); G[side==='us'?'hand':'enHand'].push(id);
+  if(side==='us'){renderHand();const cs=$('hand').querySelectorAll('.card');if(cs.length)cs[cs.length-1].classList.add('drawing');}
+  refreshInfo();
+}
+
+function endTurn(){
+  if(G.turn!=='us'||!G.started||G.over)return;
+  clearSel();flash();G.turn='en';setTurnBadge(false);showTurnOverlay(false);
+  readyUnits('en');
+  setTimeout(enemyTurn,1400);
+}
+function enemyTurn(){
+  if(G.over)return;
+  G.enMana=G.enMaxMana=Math.min(10,G.round); refreshInfo();
+  let guard=0;
+  (function play(){
+    if(G.over)return;
+    if(guard++>14)return enemyAttacks();
+    const slot=freeSlot('en');
+    const idx=slot?G.enHand.findIndex(id=>CARDS[id].type==='unit'&&CARDS[id].cost<=G.enMana):-1;
+    if(idx<0){
+      const ti=G.enHand.findIndex(id=>CARDS[id].type==='tactic'&&CARDS[id].cost<=G.enMana&&canResolveTactic('en',id));
+      if(ti>=0){
+        enemyCastTactic(ti);
+        setTimeout(()=>{cleanupDead();renderAll();return enemyAttacks();},340);return;
+      }
+      return enemyAttacks();
+    }
+    const id=G.enHand[idx];
+    G.board.en[slot.row][slot.lane]=mkUnit(id);
+    G.enMana-=CARDS[id].cost; G.enHand.splice(idx,1);
+    renderRow('en',slot.row); refreshInfo();
+    setTimeout(play,420);
+  })();
+}
+function enemyAttacks(){
+  if(G.over)return;
+  const list=[];
+  for(const r of ['front','back'])for(let l=0;l<3;l++){const u=G.board.en[r][l];if(u&&!u.sick&&!u.attacked)list.push({side:'en',row:r,lane:l});}
+  (function step(){
+    if(G.over)return;
+    if(!list.length)return setTimeout(()=>usStartTurn(false),450);
+    const a=list.shift(), u=unitAt(a); if(!u)return step();
+    const tg=validTargets('en',a.row,a.lane); if(!tg.length)return step();
+    // ponytail: AI ง่าย — ตี commander ถ้า breach ได้ ไม่งั้นเลือกเป้า HP ต่ำสุด
+    let pick=tg.find(t=>t.kind==='commander');
+    if(!pick)pick=tg.slice().sort((x,y)=>unitAt(x).hp-unitAt(y).hp)[0];
+    doAttack(a,pick,step);
+  })();
+}
+function usStartTurn(initial){
+  if(G.over)return;
+  if(!initial)G.round++;
+  G.turn='us';
+  G.maxMana=G.mana=Math.min(10,G.round);
+  G.repoUsed=false;G.powerUsed=false;
+  $('usPower').classList.remove('used');
+  readyUnits('us');
+  setTurnBadge(true);showTurnOverlay(true);
+  drawCard('us'); renderAll();
+}
+
+// ═══════════════════ RESULT ═══════════════════
+function showResult(win){
+  const ov=$('resultOverlay'), box=ov.querySelector('.result-box');
+  $('resultTitle').textContent=win?'ชัยชนะ':'พ่ายแพ้';
+  $('resultTitle').className='result-title'+(win?' win':'');
+  $('resultSub').textContent=win?'ทำลายผู้บัญชาการศัตรูสำเร็จ · +30 EXP':'ผู้บัญชาการของคุณล่มสลาย — ลองอีกครั้ง';
+  box.style.setProperty('--rb',win?'rgba(231,193,76,.35)':'rgba(192,57,43,.35)');
+  box.style.setProperty('--rg',win?'rgba(231,193,76,.2)':'rgba(192,57,43,.18)');
+  box.style.setProperty('--rc',win?'var(--gold)':'#e05050');
+  ov.classList.add('show');
+}
+
+// ═══════════════════ MULLIGAN / INIT ═══════════════════
+function buildCells(){
+  for(const s of ['en','us'])for(const r of ['front','back']){
+    const row=$(`row-${s}-${r}`);
+    for(let l=0;l<3;l++){const cell=document.createElement('div');
+      cell.className='cell empty';cell.id=`cell-${s}-${r}-${l}`;
+      cell.addEventListener('click',ev=>{if(ev.target===cell)onTokenTap(s,r,l);});
+      row.appendChild(cell);}
+  }
+}
+const mullSwap=new Set();
+function showMulligan(){
+  const wrap=$('mullCards'); wrap.innerHTML=''; mullSwap.clear();
+  G.hand.forEach((id,i)=>{
+    const c=CARDS[id], div=document.createElement('div');
+    div.className='card '+c.rar; div.dataset.faction=c.fac; div.dataset.type=c.type; div.dataset.tier=c.named?'legend':'normal';
+    div.innerHTML=cardHTML(id);
+    div.addEventListener('click',()=>{if(mullSwap.has(i)){mullSwap.delete(i);div.classList.remove('swap');}
+      else{mullSwap.add(i);div.classList.add('swap');}});
+    wrap.appendChild(div);
+  });
+  $('mullOverlay').classList.add('show');
+}
+$('mullBtn').addEventListener('click',()=>{
+  // คืนการ์ดที่เลือกลง deck แล้วจั่วใหม่
+  [...mullSwap].sort((a,b)=>b-a).forEach(i=>{G.usDeckArr.push(G.hand[i]);G.hand.splice(i,1);});
+  shuffle(G.usDeckArr);
+  while(G.hand.length<4&&G.usDeckArr.length)G.hand.push(G.usDeckArr.pop());
+  $('mullOverlay').classList.remove('show');
+  G.started=true;
+  usStartTurn(true);
+});
+
+function newGame(){
+  G.usDeckArr=makeDeck('ayutthaya'); G.enDeckArr=makeDeck('hanthawaddy');
+  for(let i=0;i<4;i++){G.hand.push(G.usDeckArr.pop());G.enHand.push(G.enDeckArr.pop());}
+  buildCells(); renderAll();
+  if(location.hash==='#board'){
+    G.started=true;
+    usStartTurn(true);
+  }else{
+    showMulligan();
+  }
+}
+
+// ── global wiring ──
+const phone=$('phone');
+let sx2=0,sy2=0;
+phone.addEventListener('touchstart',e=>{sx2=e.touches[0].clientX;sy2=e.touches[0].clientY;},{passive:true});
+phone.addEventListener('touchend',e=>{
+  if(G.turn!=='us'||!G.started)return;
+  const dx=sx2-e.changedTouches[0].clientX, dy=Math.abs(e.changedTouches[0].clientY-sy2);
+  if(dx>80&&dy<60)endTurn();
+},{passive:true});
+// tap empty space clears selection / closes preview
+phone.addEventListener('click',e=>{
+  if($('previewOverlay').classList.contains('show')){hidePreview();return;}
+  if(!e.target.closest('.card,.tok,.hportrait,.hpower'))clearSel();
+});
+$('previewOverlay').addEventListener('click',hidePreview);
+$('endTurnBtn').addEventListener('click',endTurn);
+// our hero power: โจมตีผู้บัญชาการศัตรู 2 (cost 2, 1×/turn)
+$('usPower').addEventListener('click',()=>{
+  if(G.turn!=='us'||G.powerUsed||G.mana<2||G.over)return;
+  G.mana-=2;G.powerUsed=true;$('usPower').classList.add('used');
+  dmgHero('en',2); refreshInfo(); renderHand(); checkWin();
+});
+// enemy commander click = attack target when an attacker is selected
+$('enPortrait').addEventListener('click',()=>{
+  if(G.sel?.kind!=='atk')return;
+  const tg=G.sel.targets.find(t=>t.kind==='commander'&&t.side==='en');
+  if(tg)doAttack(G.sel.ref,tg,null);
+});
+
+// embers
+const eb=$('embers');
+for(let i=0;i<6;i++){const e=document.createElement('span');e.className='ember';
+  e.style.left=Math.random()*100+'%';e.style.animationDuration=(7+Math.random()*7)+'s';
+  e.style.animationDelay=(-Math.random()*10)+'s';eb.appendChild(e);}
+
+// ── self-test (เปิดด้วย #test) — ตรวจกฎเล็งเป้า ──
+function selfTest(){
+  const blank=()=>({front:[null,null,null],back:[null,null,null]});
+  const save=JSON.stringify(G.board); let t;
+  const A=(c,m)=>console.assert(c,m);
+  // breach: empty opposing lane → commander
+  G.board.us=blank();G.board.en=blank();G.board.us.front[1]=mkUnit('bayinnaung');
+  A(validTargets('us','front',1)[0].kind==='commander','breach→commander');
+  // melee: non-guard front blocks back+commander
+  G.board.en.front[1]=mkUnit('bayinnaung');
+  t=validTargets('us','front',1); A(t.length===1&&t[0].row==='front','melee front first');
+  // range: front OR back (no guard)
+  G.board.en=blank();G.board.us=blank();
+  G.board.en.front[1]=mkUnit('bayinnaung');G.board.en.back[1]=mkUnit('wat_chai_archer');G.board.us.front[1]=mkUnit('wat_chai_archer');
+  t=validTargets('us','front',1); A(t.some(x=>x.row==='back')&&t.some(x=>x.row==='front'),'range front/back');
+  // guard overrides range
+  G.board.en=blank();G.board.en.front[1]=mkUnit('ayutthaya_conscript');G.board.en.back[1]=mkUnit('wat_chai_archer');G.board.us.front[1]=mkUnit('wat_chai_archer');
+  t=validTargets('us','front',1); A(t.length===1&&G.board.en[t[0].row][t[0].lane].kw.includes('guard'),'guard>range');
+  // guard taunts adjacent lane
+  G.board.en=blank();G.board.en.front[2]=mkUnit('ayutthaya_conscript');G.board.us=blank();G.board.us.front[1]=mkUnit('okgya_decha');
+  t=validTargets('us','front',1); A(t.length===1&&t[0].lane===2,'guard taunt adjacent');
+  // flank reaches side lane
+  G.board.en=blank();G.board.en.front[0]=mkUnit('pressed_crossbow');G.board.us=blank();G.board.us.front[1]=mkUnit('razadarit');
+  t=validTargets('us','front',1); A(t.some(x=>x.lane===0),'flank lane0');
+  // far guard no taunt
+  G.board.en=blank();G.board.en.front[0]=mkUnit('ayutthaya_conscript');G.board.us=blank();G.board.us.front[2]=mkUnit('okgya_decha');
+  t=validTargets('us','front',2); A(t[0].kind==='commander','far guard no taunt');
+  G.board=JSON.parse(save); renderAll();
+  console.log('selfTest ✓');
+}
+
+newGame();
+if(location.hash==='#test')selfTest();
+</script>
+</body>
+</html>
